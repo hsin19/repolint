@@ -48,7 +48,7 @@ ci-only-check               Checks that a pull request runs no check that `check
 drifted-file                Checks that the files repolint brings are the same in every repository that has them
 drifted-setting             Checks that ruff, mypy and the TypeScript compiler have the settings the repositories agreed on
 local-only-check            Checks that a pull request runs every check that `check` does
-mismatched-version          Checks that a version is the same everywhere it stands, documents included
+mismatched-version          Checks that a version is the same everywhere it stands
 misnamed-adr                Checks the names of the decision records in `docs/adr/`
 misplaced-test              Checks that every test is where something runs it
 missing-command             Checks that the repository has the commands `check:slim`, `check` and `fix`, in `Taskfile.yml` or `package.json`
