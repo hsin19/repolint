@@ -1,0 +1,109 @@
+# `untested-automerge`
+
+`.github/workflows/pr.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - uses: someone/checkout@v1
+      - uses: ./.github/actions/tools
+  auto-merge:
+    uses: me/actions/.github/workflows/dependabot-automerge.yml@v1
+```
+
+`.github/actions/tools/action.yml`:
+
+```yaml
+runs:
+  steps:
+    - uses: someone/tools@v1
+```
+
+`.github/workflows/deploy.yml`:
+
+```yaml
+on: push
+jobs:
+  deploy:
+    steps:
+      - uses: someone/checkout@v1
+      - uses: someone/tools@v1
+      - uses: someone/deploy@v1
+      - uses: someone/upload/part@v1
+```
+
+## Actions that only the deployment runs
+
+`.github/dependabot.yml`:
+
+```yaml
+updates:
+  - package-ecosystem: github-actions
+    groups:
+      deploy-manual:
+        patterns: ['someone/upload*']
+      actions:
+        patterns: ['*']
+```
+
+```console
+$ repolint check --select untested-automerge
+untested-automerge: No pull request runs `someone/deploy`, but its version updates and security updates are merged unseen
+ --> .github/workflows/deploy.yml:7:15
+  |
+7 |       - uses: someone/deploy@v1
+  |               ^^^^^^^^^^^^^^
+  |
+help: A green pull request says nothing about it. Put it in a group of .github/dependabot.yml whose name ends in `-manual`, one for each kind (`applies-to: security-updates`).
+
+untested-automerge: No pull request runs `someone/upload/part`, but its security updates are merged unseen
+ --> .github/workflows/deploy.yml:8:15
+  |
+8 |       - uses: someone/upload/part@v1
+  |               ^^^^^^^^^^^^^^^^^^^
+  |
+help: A green pull request says nothing about it. Put it in a group of .github/dependabot.yml whose name ends in `-manual`, one for each kind (`applies-to: security-updates`).
+
+Found 2 errors.
+[1]
+```
+
+## Groups for all of them
+
+`.github/dependabot.yml`:
+
+```yaml
+updates:
+  - package-ecosystem: github-actions
+    groups:
+      actions:
+        patterns: ['*']
+        exclude-patterns: ['someone/deploy', 'someone/upload/*']
+      deploy-manual:
+        patterns: ['*']
+      deploy-security-manual:
+        applies-to: security-updates
+        patterns: ['someone/deploy', 'someone/upload/*']
+```
+
+```console
+$ repolint check --select untested-automerge
+All checks passed!
+```
+
+## A repository that merges its updates by hand
+
+`.github/dependabot.yml`:
+
+```yaml
+updates:
+  - package-ecosystem: github-actions
+```
+
+```console
+$ sed -i.bak '/auto-merge/,$d' .github/workflows/pr.yml
+$ repolint check --select untested-automerge
+All checks passed!
+```

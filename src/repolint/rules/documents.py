@@ -1,0 +1,233 @@
+"""Documents and config files."""
+
+import os
+import re
+import shutil
+from collections.abc import Iterator
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
+
+from repolint.diagnostic import Diagnostic
+from repolint.parse import prose
+from repolint.repository import Repository, Stop, run
+from repolint.rule import rule
+from repolint.rules.commands import command_file
+from repolint.rules.shared import HERE
+from repolint.rules.workflows import WORKFLOW
+
+# The version Vite+ ships, which formats the documents of the TypeScript repositories.
+OXFMT = ("npx", "--yes", "oxfmt@0.83.0", "--no-error-on-unmatched-pattern", "-c", str(HERE / "oxfmtrc.json"))
+OXFMT_ERROR = re.compile(r"^ +x (.+)\n +,-\[(.+?):(\d+):(\d+)\]$", re.MULTILINE)
+
+LINK = re.compile(r'\]\(<?([^)>\s]+)|^\s*\[[^\]^][^\]]*\]:\s+<?([^>\s]+)|\b(?:src|href)="([^"]+)"')
+CODE = re.compile(r"`([^`]+)`")
+PATH = re.compile(r"[\w@.+~-]+(?:/[\w@.+~-]+)*/?")
+# In these, a path says what was there at the time.
+RECORD = re.compile(r"(?:^|/)(?:adr|adrs|decisions)/|(?:^|/)CHANGELOG[^/]*$")
+ADR = re.compile(r"docs/adr/(\d{4})(?:-[a-z0-9]+)+\.md")
+
+
+@rule
+def oxfmt(repo: Repository) -> Iterator[Diagnostic]:
+    """
+    ## What it does
+    Checks the layout of Markdown, JSON, YAML and TOML files with [oxfmt](https://oxc.rs/docs/guide/usage/formatter).
+    A project with a `vite.shared.ts` formats its own.
+
+    ## Why is this bad?
+    When layout is not decided once, every change can carry a few lines of it, which hide what changed.
+
+    What has to keep its layout is left out where oxfmt looks for that, in `.prettierignore`.
+    """
+    vite = [Path(file).parent for file in repo.files if Path(file).name == "vite.shared.ts"]
+    files = [
+        file
+        for file in repo.files
+        if file.endswith((".md", ".json", ".jsonc", ".yml", ".yaml", ".toml"))
+        and not any(Path(file).is_relative_to(project) for project in vite)
+    ]
+    if not files:
+        return
+    if not shutil.which("npx"):
+        raise Stop("oxfmt needs npx: install Node.js")
+    done = run(*OXFMT, "--list-different", *files, expect=(0, 1, 2))
+    # With nothing to do it prints how long that took instead of files.
+    for file in set(done.stdout.splitlines()).intersection(files):
+        yield Diagnostic("Not formatted", file, fixable=True)
+    broken = OXFMT_ERROR.findall(done.stderr)
+    if done.returncode == 2 and not broken:
+        raise Stop(f"oxfmt failed: {done.stderr.strip()}")
+    for message, file, line, column in broken:
+        yield Diagnostic(message, file, int(line), int(column))
+
+
+@oxfmt.fixed_by
+def format_documents(repo: Repository, found: list[Diagnostic]) -> None:
+    run(*OXFMT, *(each.file for each in found))
+
+
+@dataclass(frozen=True)
+class Mention:
+    """A path that a document names, in a link or in backticks."""
+
+    file: str
+    line: int
+    column: int
+    text: str
+    link: bool
+    # What it can mean, and the files and folders of these that are there.
+    meanings: tuple[str, ...]
+    there: frozenset[str]
+
+
+def resolve(*parts: str) -> str:
+    return os.path.normpath(os.path.join(*parts))
+
+
+@cache
+def mentions(repo: Repository) -> list[Mention]:
+    found = []
+    for file in repo.written:
+        if not file.endswith(".md"):
+            continue
+        folders = [str(folder) for folder in PurePosixPath(file).parents]
+        for number, line in enumerate(prose(repo.text(file)), 1):
+            for link in LINK.finditer(CODE.sub(lambda code: " " * len(code[0]), line)):
+                group = link.lastindex or 1
+                target = unquote(re.split(r"[#?]", link[group])[0])
+                if re.match(r"[a-z][a-z0-9+.-]*:|/", target) or not re.search(r"[./]", target):
+                    continue
+                meaning = resolve(folders[0], target)
+                # Above the repository are GitHub's own pages: ../../issues.
+                if not meaning.startswith(".."):
+                    there = repo.paths.intersection([meaning, f"{meaning}.md", f"{meaning}.mdx"])
+                    column = link.start(group) + 1
+                    found.append(Mention(file, number, column, link[group], True, (meaning,), frozenset(there)))
+            for code in CODE.finditer(line):
+                name = re.sub(r":\d+$", "", code[1])
+                if PATH.fullmatch(name) and "/" in name and "..." not in name:
+                    # From the document, from the root, or from a folder that the text is about.
+                    meanings = tuple(resolve(folder, name) for folder in folders)
+                    there = repo.paths.intersection(meanings) or repo.endings.get(resolve(name), set())
+                    found.append(Mention(file, number, code.start(1) + 1, name, False, meanings, frozenset(there)))
+    return found
+
+
+def looks_like_a_path(repo: Repository, mention: Mention) -> bool:
+    """Whether a name in backticks has to be a path: its first folder is there, and its end says file or folder."""
+    first, _, rest = mention.text.removeprefix("./").partition("/")
+    folders = PurePosixPath(mention.file).parents
+    there = any(resolve(str(folder), first) in repo.paths for folder in folders)
+    return there and re.search(r"^$|/$|\.[A-Za-z]\w*$|(^|/)[A-Z]\w+file$", rest) is not None
+
+
+@rule
+def broken_path(repo: Repository) -> Iterator[Diagnostic]:
+    """
+    ## What it does
+    Checks that the files and folders a Markdown document names are there. It looks at links, and at names in
+    backticks that start with a folder of the repository. Files that git ignores are fine, and so is what a decision
+    record or a changelog has in backticks, because it was there at the time.
+
+    ## Why is this bad?
+    The document sends its reader to a file that was moved or deleted. An agent that reads it looks for it, or makes
+    a new one there.
+
+    ## Example
+    ```markdown
+    The rules are in [`docs/rules.md`](docs/rules.md), and `scripts/lint.sh` runs them.
+    ```
+    """
+    missing = [
+        mention
+        for mention in mentions(repo)
+        if not mention.there
+        and (mention.link or (looks_like_a_path(repo, mention) and not RECORD.search(mention.file)))
+    ]
+    ignored = repo.ignored(meaning for mention in missing for meaning in mention.meanings)
+    for mention in missing:
+        if not ignored.intersection(mention.meanings):
+            yield Diagnostic(
+                f"`{mention.text}` is not there",
+                mention.file,
+                mention.line,
+                mention.column,
+                len(mention.text),
+                "Name the file that took its place, or take it out.",
+            )
+
+
+@rule
+def orphan_readme(repo: Repository) -> Iterator[Diagnostic]:
+    """
+    ## What it does
+    Checks that some other document leads to the `README.md` of every folder. Only for a repository that runs its
+    checks with `repolint run`.
+
+    ## Why is this bad?
+    Nobody who starts at the root finds it, so it is not read, and then not kept up to date.
+    """
+    if not command_file(repo):
+        return
+    named = {(path, mention.file) for mention in mentions(repo) for path in mention.there}
+    for file in repo.matching(r"/README\.md$"):
+        # GitHub shows this one on the front page.
+        if file != ".github/README.md" and not any(
+            path in (file, os.path.dirname(file)) and by != file for path, by in named
+        ):
+            yield Diagnostic("No other document leads here", file, help="Link to it from the README of a folder above.")
+
+
+@rule
+def unlisted_workflow(repo: Repository) -> Iterator[Diagnostic]:
+    """
+    ## What it does
+    Checks that the README of `.github/workflows`, where there is one, names every workflow.
+
+    ## Why is this bad?
+    Who reads the list takes it for complete.
+    """
+    readme = ".github/workflows/README.md"
+    if text := repo.text(readme):
+        for file in repo.matching(WORKFLOW):
+            if (name := file.rpartition("/")[2]) not in text:
+                yield Diagnostic(f"`{name}` is not in the list", readme, help=f"Add what `{file}` is for.")
+
+
+@rule
+def misnamed_adr(repo: Repository) -> Iterator[Diagnostic]:
+    """
+    ## What it does
+    Checks the names of the decision records in `docs/adr/`. They are `NNNN-<slug>.md`, numbered one after another.
+
+    ## Why is this bad?
+    Two branches that each add a record take the same number, and from then on "ADR 12" can mean either.
+    """
+    expected = 1
+    for file in repo.matching(r"^docs/adr/(?!README\.md$|.*template).*\.md$"):
+        if not (named := ADR.fullmatch(file)):
+            yield Diagnostic("Not called `NNNN-<slug>.md`", file, help="With a slug in lower case and hyphens.")
+            continue
+        if int(named[1]) != expected:
+            yield Diagnostic(f"Numbered {named[1]}, expected {expected:04}", file, help="Give it the next free number.")
+        expected = int(named[1]) + 1
+
+
+@rule
+def unlisted_adr(repo: Repository) -> Iterator[Diagnostic]:
+    """
+    ## What it does
+    Checks that a list of the decision records has all of them. It looks at `README.md` and `docs/adr/README.md`.
+
+    ## Why is this bad?
+    Who reads the list takes it for complete, and decides again what is already decided.
+    """
+    numbers = [named[1] for file in repo.files if (named := ADR.fullmatch(file))]
+    for readme in ("README.md", "docs/adr/README.md"):
+        listed = set(re.findall(r"\b\d{4}\b", "\n".join(prose(repo.text(readme)))))
+        if listed.intersection(numbers):
+            for number in numbers:
+                if number not in listed:
+                    yield Diagnostic(f"ADR {number} is not in the list", readme, help="Add its number and title.")

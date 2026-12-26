@@ -1,0 +1,196 @@
+# `broken-path`
+
+`docs/setup.md`:
+
+```markdown
+# Setup
+```
+
+`scripts/run.sh`:
+
+```bash
+#!/bin/bash
+```
+
+`services/web/scripts/build.sh`:
+
+```bash
+#!/bin/bash
+```
+
+## A path that is not there
+
+`README.md`:
+
+```markdown
+Read [the setup](docs/install.md#first), and run `scripts/start.sh` or `services/api/`.
+
+[setup]: docs/other.md
+<img src="docs/picture.png" />
+```
+
+`docs/deploy.md`:
+
+```markdown
+See [setup](docs/setup.md), and [the rest](../services/web/deploy.md).
+```
+
+```console
+$ repolint check --select broken-path
+broken-path: `docs/install.md#first` is not there
+ --> README.md:1:18
+  |
+1 | Read [the setup](docs/install.md#first), and run `scripts/start.sh` or `services/api/`.
+  |                  ^^^^^^^^^^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
+broken-path: `scripts/start.sh` is not there
+ --> README.md:1:51
+  |
+1 | Read [the setup](docs/install.md#first), and run `scripts/start.sh` or `services/api/`.
+  |                                                   ^^^^^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
+broken-path: `services/api/` is not there
+ --> README.md:1:73
+  |
+1 | Read [the setup](docs/install.md#first), and run `scripts/start.sh` or `services/api/`.
+  |                                                                         ^^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
+broken-path: `docs/other.md` is not there
+ --> README.md:3:10
+  |
+3 | [setup]: docs/other.md
+  |          ^^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
+broken-path: `docs/picture.png` is not there
+ --> README.md:4:11
+  |
+4 | <img src="docs/picture.png" />
+  |           ^^^^^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
+broken-path: `docs/setup.md` is not there
+ --> docs/deploy.md:1:13
+  |
+1 | See [setup](docs/setup.md), and [the rest](../services/web/deploy.md).
+  |             ^^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
+broken-path: `../services/web/deploy.md` is not there
+ --> docs/deploy.md:1:44
+  |
+1 | See [setup](docs/setup.md), and [the rest](../services/web/deploy.md).
+  |                                            ^^^^^^^^^^^^^^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
+Found 7 errors.
+[1]
+```
+
+## A path that is there
+
+Links start from the document. In backticks a path can start from the root, from the document, or from a folder that
+the text is about.
+
+`README.md`:
+
+```markdown
+Read [the setup](docs/setup.md#first), run `scripts/run.sh` and `./scripts/run.sh:12`, or see `services/web/`.
+The web service has a `scripts/build.sh` of its own.
+[Issues](../../issues), [a page](https://example.com/docs/x.md), [below](#below), [absolute](/docs/nothing.md),
+[mail](mailto:someone@example.com), [without its ending](docs/setup).
+```
+
+`services/web/README.md`:
+
+```markdown
+`scripts/build.sh` builds it, `../../docs/setup.md` sets it up. [Up](../../README.md)
+```
+
+```console
+$ repolint check --select broken-path
+All checks passed!
+```
+
+## What only looks like a path
+
+A placeholder, a name with a slash, a command, and everything in a code block.
+
+`README.md`:
+
+````markdown
+`scripts/<name>.sh`, `scripts/*.sh`, `scripts/...`, `docs/setup`, `scripts/run.sh --all`, `owner/repository`,
+`application/json`, `images/postgres:18`, [placeholder](address)
+
+```bash
+cat docs/nothing.md
+```
+
+1. In a list:
+
+   ```markdown
+   [x](docs/nothing.md)
+   ```
+````
+
+```console
+$ repolint check --select broken-path
+All checks passed!
+```
+
+## A file that git ignores
+
+It is there on the computer that uses it.
+
+`.gitignore`:
+
+```text
+.env
+/data/
+```
+
+`README.md`:
+
+```markdown
+Put the token in `scripts/.env`. The database is in [data](data/main.db), next to `docs/data.md`.
+```
+
+```console
+$ repolint check --select broken-path --output-format concise
+README.md:1:84: broken-path: `docs/data.md` is not there
+Found 1 error.
+[1]
+```
+
+## What was there at the time
+
+In a decision record and a changelog only the links have to work.
+
+`docs/adr/0001-start.md`:
+
+```markdown
+It was `scripts/old.sh`, now in [the old one](../../scripts/old.sh).
+```
+
+`CHANGELOG.md`:
+
+```markdown
+- Removed `scripts/old.sh`
+```
+
+```console
+$ repolint check --select broken-path --output-format concise
+docs/adr/0001-start.md:1:47: broken-path: `../../scripts/old.sh` is not there
+Found 1 error.
+[1]
+```
