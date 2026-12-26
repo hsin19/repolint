@@ -8,6 +8,7 @@
 #!/bin/bash
 echo "$HOME中文"
 echo "完成：$name，共 $count 個"
+$HOME中文
 ```
 
 ```console
@@ -28,7 +29,15 @@ unbraced-variable: `$name` is followed by a character that is not ASCII
   |
 help: macOS's bash 3.2 takes it for a part of the name. Write `${name}`.
 
-Found 2 errors.
+unbraced-variable: `$HOME` is followed by a character that is not ASCII
+ --> run.sh:4:1
+  |
+4 | $HOME中文
+  | ^^^^^
+  |
+help: macOS's bash 3.2 takes it for a part of the name. Write `${HOME}`.
+
+Found 3 errors.
 [1]
 ```
 

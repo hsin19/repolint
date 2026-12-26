@@ -46,6 +46,24 @@ Found 2 errors.
 [1]
 ```
 
+## A package that lacks the middle one
+
+`package.json`:
+
+```json
+{ "scripts": { "check:slim": "repolint run \"pnpm run\" lint", "fix": "pnpm run lint --fix" } }
+```
+
+```console
+$ repolint check --select missing-command
+missing-command: There is no `check`
+ --> package.json
+help: It is for before a pull request: all that CI runs.
+
+Found 1 error.
+[1]
+```
+
 ## A package that has them
 
 `package.json`:

@@ -68,11 +68,12 @@ help: Say after it, or on the line above, why the check is wrong here. Without a
 ```python
 import a  #noqa
 import b  # noqa: F401,E402
-import c  # ruff: ignore[F401]
+import b  #noqa:F401, E402
+import c  #ruff: ignore[F401]
 #
 # ruff: file-ignore[F401]
-d = 1  # type: ignore
-e = 1  # pyright: ignore
+d = 1  #type: ignore
+e = 1  #pyright: ignore
 f = 1  # pyright: ignore[reportMissingImports]
 ```
 
@@ -81,6 +82,7 @@ f = 1  # pyright: ignore[reportMissingImports]
 ```ts
 //eslint-disable-line
 /* eslint-disable no-console */
+/* eslint-disable no-alert,no-console */
 // @ts-ignore
 // @ts-nocheck
 //oxlint-disable
@@ -147,6 +149,7 @@ app.ts:3:1: unexplained-suppression: An exception without a reason
 app.ts:4:1: unexplained-suppression: An exception without a reason
 app.ts:5:1: unexplained-suppression: An exception without a reason
 app.ts:6:1: unexplained-suppression: An exception without a reason
+app.ts:7:1: unexplained-suppression: An exception without a reason
 code.ts:1:1: unexplained-suppression: An exception without a reason
 main.go:1:1: unexplained-suppression: An exception without a reason
 page.svelte:1:1: unexplained-suppression: An exception without a reason
@@ -157,13 +160,14 @@ run.sh:3:6: unexplained-suppression: An exception without a reason
 script.py:1:11: unexplained-suppression: An exception without a reason
 script.py:2:11: unexplained-suppression: An exception without a reason
 script.py:3:11: unexplained-suppression: An exception without a reason
-script.py:5:1: unexplained-suppression: An exception without a reason
-script.py:6:8: unexplained-suppression: An exception without a reason
+script.py:4:11: unexplained-suppression: An exception without a reason
+script.py:6:1: unexplained-suppression: An exception without a reason
 script.py:7:8: unexplained-suppression: An exception without a reason
 script.py:8:8: unexplained-suppression: An exception without a reason
+script.py:9:8: unexplained-suppression: An exception without a reason
 settings.ini:1:1: unexplained-suppression: An exception without a reason
 style.css:1:1: unexplained-suppression: An exception without a reason
-Found 23 errors.
+Found 25 errors.
 [1]
 ```
 

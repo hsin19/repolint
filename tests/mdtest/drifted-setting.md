@@ -34,6 +34,9 @@ enable_error_code = ["exhaustive-match"]
 ```json
 {
   // "A comment"
+  /* Another { one,
+  } */
+  "$schema": "https://example.com/\"/* no comment",
   "extends": ["./base", "@tsconfig/svelte/tsconfig.json"],
   "compilerOptions": { "strict": true, "noUncheckedIndexedAccess": true, "types": [] },
 }

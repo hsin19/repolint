@@ -115,3 +115,33 @@ script.py:2:1: ruff: invalid-syntax unexpected EOF while parsing
 Found 2 errors.
 [1]
 ```
+
+## A repository that is one project
+
+`ruff.toml`:
+
+```toml
+line-length = 100
+```
+
+`script.py`:
+
+```python
+import sys, os
+```
+
+```console
+$ repolint check --select ruff,ruff-format
+All checks passed!
+$ mv ruff.toml .ruff.toml
+$ repolint check --select ruff,ruff-format
+All checks passed!
+$ rm .ruff.toml && printf '[tool.ruff]\nline-length = 100\n' >pyproject.toml
+$ repolint check --select ruff,ruff-format
+All checks passed!
+$ rm pyproject.toml
+$ repolint check --select ruff,ruff-format --output-format concise | tail -2
+Found 4 errors.
+[*] 4 fixable with `--fix`.
+[1]
+```

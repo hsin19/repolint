@@ -30,6 +30,24 @@ Found 1 error.
 [1]
 ```
 
+## A list next to them that lacks one
+
+`docs/adr/README.md`:
+
+```markdown
+- [0002](0002-database.md) database
+```
+
+```console
+$ repolint check --select unlisted-adr
+unlisted-adr: ADR 0001 is not in the list
+ --> docs/adr/README.md
+help: Add its number and title.
+
+Found 1 error.
+[1]
+```
+
 ## A complete list, and a document that lists none
 
 `README.md`:

@@ -86,7 +86,8 @@ class Repository:
 
     def ignored(self, paths: Iterable[str]) -> set[str]:
         """Those of the paths that git would ignore, so that a checkout elsewhere does not have them."""
-        asked = [asked for path in paths for asked in (path, f"{path}/")]
+        # With a slash, because `/data/` in .gitignore leaves out a folder, and one that is not here looks like a file.
+        asked = [f"{path}/" for path in paths]
         if not asked:
             return set()
         done = subprocess.run(

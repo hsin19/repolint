@@ -91,14 +91,16 @@ Found 3 errors.
 
 ## A script that includes another one
 
-`lib.sh`:
+It looks for that one from the script's own folder.
+
+`tools/lib.sh`:
 
 ```bash
 #!/bin/bash
 export greeting=hello
 ```
 
-`run.sh`:
+`tools/run.sh`:
 
 ```bash
 #!/bin/bash

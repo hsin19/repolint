@@ -22,7 +22,42 @@ a:    "1"
 { "a": 1 }
 ```
 
+`data/a.json`:
+
+```json
+{"a":1}
+```
+
+`data/a.jsonc`:
+
+```json
+{"a":1} // one
+```
+
+`data/a.toml`:
+
+```toml
+a=1
+```
+
+`data/a.yml`:
+
+```yaml
+a:    1
+```
+
 ```console
+$ repolint check --select oxfmt --output-format concise
+config.yaml: oxfmt: [*] Not formatted
+data/a.json: oxfmt: [*] Not formatted
+data/a.jsonc: oxfmt: [*] Not formatted
+data/a.toml: oxfmt: [*] Not formatted
+data/a.yml: oxfmt: [*] Not formatted
+table.md: oxfmt: [*] Not formatted
+Found 6 errors.
+[*] 6 fixable with `--fix`.
+[1]
+$ rm -r data
 $ repolint check --select oxfmt
 oxfmt: [*] Not formatted
  --> config.yaml

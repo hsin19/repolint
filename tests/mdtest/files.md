@@ -130,3 +130,11 @@ $ repolint check --select actionlint,oxfmt --output-format concise | grep broken
 .github/workflows/broken.yml:3:1: oxfmt: Syntax error: expected a node
 [1]
 ```
+
+## One that is no text
+
+```console
+$ printf '\377\376' >logo.png && printf '#!/bin/bash\n\377\n' >run
+$ repolint check
+All checks passed!
+```

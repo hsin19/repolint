@@ -77,6 +77,59 @@ Found 5 errors.
 [1]
 ```
 
+## In any comment
+
+`run.sh`:
+
+```bash
+#!/bin/bash
+#repolint: ignore[broken-path] it is for later
+```
+
+`code.ts`:
+
+```ts
+// repolint: ignore[broken-path] it is for later
+```
+
+`style.css`:
+
+```css
+/* repolint: ignore[broken-path] it is for later */
+```
+
+`page.html`:
+
+```html
+<!-- repolint: file-ignore[broken-path] it is for later -->
+```
+
+`query.sql`:
+
+```sql
+-- repolint: ignore[broken-path] it is for later
+```
+
+`settings.ini`:
+
+```ini
+; repolint: ignore[broken-path] it is for later
+repolint: ignore[broken-path] is no comment
+```
+
+```console
+$ rm README.md
+$ repolint check --select broken-path,unused-suppression --output-format concise
+code.ts:1:4: unused-suppression: `broken-path` finds nothing here
+page.html:1:6: unused-suppression: `broken-path` finds nothing here
+query.sql:1:4: unused-suppression: `broken-path` finds nothing here
+run.sh:2:2: unused-suppression: `broken-path` finds nothing here
+settings.ini:1:3: unused-suppression: `broken-path` finds nothing here
+style.css:1:4: unused-suppression: `broken-path` finds nothing here
+Found 6 errors.
+[1]
+```
+
 ## An exception that stays on purpose
 
 `repolint.toml`:

@@ -35,6 +35,12 @@ Read [the setup](docs/install.md#first), and run `scripts/start.sh` or `services
 See [setup](docs/setup.md), and [the rest](../services/web/deploy.md).
 ```
 
+`docs/build.md`:
+
+```markdown
+`scripts/Dockerfile` and `services/web/Makefile` build it.
+```
+
 ```console
 $ repolint check --select broken-path
 broken-path: `docs/install.md#first` is not there
@@ -77,6 +83,22 @@ broken-path: `docs/picture.png` is not there
   |
 help: Name the file that took its place, or take it out.
 
+broken-path: `scripts/Dockerfile` is not there
+ --> docs/build.md:1:2
+  |
+1 | `scripts/Dockerfile` and `services/web/Makefile` build it.
+  |  ^^^^^^^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
+broken-path: `services/web/Makefile` is not there
+ --> docs/build.md:1:27
+  |
+1 | `scripts/Dockerfile` and `services/web/Makefile` build it.
+  |                           ^^^^^^^^^^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
 broken-path: `docs/setup.md` is not there
  --> docs/deploy.md:1:13
   |
@@ -93,7 +115,7 @@ broken-path: `../services/web/deploy.md` is not there
   |
 help: Name the file that took its place, or take it out.
 
-Found 7 errors.
+Found 9 errors.
 [1]
 ```
 
@@ -108,7 +130,13 @@ the text is about.
 Read [the setup](docs/setup.md#first), run `scripts/run.sh` and `./scripts/run.sh:12`, or see `services/web/`.
 The web service has a `scripts/build.sh` of its own.
 [Issues](../../issues), [a page](https://example.com/docs/x.md), [below](#below), [absolute](/docs/nothing.md),
-[mail](mailto:someone@example.com), [without its ending](docs/setup).
+[mail](mailto:someone@example.com), [without its ending](docs/setup), [the other one](docs/guide).
+```
+
+`docs/guide.mdx`:
+
+```text
+# Guide
 ```
 
 `services/web/README.md`:
@@ -162,6 +190,10 @@ echo "[x](docs/nothing.md)"
 > ```markdown
 > [x](docs/nothing.md)
 > ```
+
+~~~
+[x](docs/nothing.md)
+~~~
 
 ~~~~markdown
 ```bash

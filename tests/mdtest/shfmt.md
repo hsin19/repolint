@@ -21,6 +21,8 @@ esac
 if true; then
     echo
 fi
+true \
+    && echo
 ```
 
 ```console
