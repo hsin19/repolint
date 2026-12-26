@@ -1,0 +1,28 @@
+version: 2
+updates:
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 7
+    groups:
+      # Security updates in one PR rather than one per action.
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+
+  # The tools repolint runs, and those that check repolint itself. A new version reaches the other
+  # repositories only with the next release.
+  - package-ecosystem: 'uv'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+    cooldown:
+      default-days: 7
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'

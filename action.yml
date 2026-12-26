@@ -1,0 +1,28 @@
+name: repolint
+description: Lints the repository itself, its scripts, workflows and documents, and whether they agree
+branding:
+  icon: check-square
+  color: green
+
+inputs:
+  args:
+    description: More arguments for `repolint check`, such as `--ignore oxfmt`
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - name: Setup uv
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        # What repolint needs is a few seconds to download, and as long to restore.
+        enable-cache: false
+
+    - name: repolint
+      shell: bash
+      env:
+        ARGS: ${{ inputs.args }}
+      # The code next to this file, so that the commit an action is pinned to is the version that runs.
+      run: |
+        read -ra args <<<"$ARGS"
+        uvx --quiet --from "$GITHUB_ACTION_PATH" repolint check --output-format github "${args[@]}"
