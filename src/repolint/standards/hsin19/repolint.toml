@@ -22,6 +22,15 @@ originals = "copied"
 [drifted-setting]
 required = "required"
 
+# The workflow of hsin19/actions, and the groups that it leaves to me.
+[untested-automerge]
+workflow = "*/dependabot-automerge.yml"
+manual = "*-manual"
+
+[automerged-security-update]
+workflow = "*/dependabot-automerge.yml"
+manual = "*-manual"
+
 [oxfmt]
 config = "oxfmtrc.json"
 

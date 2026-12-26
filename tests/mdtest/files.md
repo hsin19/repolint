@@ -146,6 +146,14 @@ extend-select = [
 ]
 missing-command = { commands = { check = "", fix = "" } }
 drifted-setting = { required = "." }
+
+[untested-automerge]
+workflow = "*/dependabot-automerge.yml"
+manual = "*-manual"
+
+[automerged-security-update]
+workflow = "*/dependabot-automerge.yml"
+manual = "*-manual"
 ```
 
 ```console

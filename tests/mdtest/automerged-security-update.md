@@ -1,5 +1,15 @@
 # `automerged-security-update`
 
+`repolint.toml`:
+
+```toml
+extend-select = ["automerged-security-update"]
+
+[automerged-security-update]
+workflow = "*/dependabot-automerge.yml"
+manual = "*-manual"
+```
+
 `.github/workflows/pr.yml`:
 
 ```yaml
@@ -49,7 +59,7 @@ automerged-security-update: `database-manual` holds back version updates of `pos
 7 |           - 'postgres-*'
   |             ^^^^^^^^^^
   |
-help: A group is about version updates unless it says otherwise, so these are merged unseen. Add one with `applies-to: security-updates` and the same patterns, whose name ends in `-manual` too.
+help: A group is about version updates unless it says otherwise, so these are merged unseen. Add one with `applies-to: security-updates` and the same patterns, whose name fits `*-manual` too.
 
 Found 1 error.
 [1]
@@ -83,7 +93,7 @@ automerged-security-update: `major-manual` holds back version updates, but not s
 4 |       major-manual:
   |       ^^^^^^^^^^^^
   |
-help: A group is about version updates unless it says otherwise, so these are merged unseen. Add one with `applies-to: security-updates` and the same patterns, whose name ends in `-manual` too.
+help: A group is about version updates unless it says otherwise, so these are merged unseen. Add one with `applies-to: security-updates` and the same patterns, whose name fits `*-manual` too.
 
 Found 1 error.
 [1]

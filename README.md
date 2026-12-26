@@ -100,10 +100,10 @@ These are off by default. They are about habits, and not every repository has th
 | `drifted-file`                        | Checks that a file which several repositories share is the same as its original                          | 🔧  |
 | `drifted-setting`                     | Checks that ruff, mypy and the TypeScript compiler have the settings that several repositories agreed on |     |
 
-| With [auto-merge](https://github.com/hsin19/actions) |                                                                                     |     |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------- | --- |
-| `untested-automerge`                                 | Checks that an update of an action that no pull request runs is not merged unseen   |     |
-| `automerged-security-update`                         | Checks that what a `-manual` group holds back is held back for security updates too |     |
+| Updates of Dependabot that merge themselves |                                                                                                |     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------- | --- |
+| `untested-automerge`                        | Checks that an update of an action that no pull request runs is not merged unseen              |     |
+| `automerged-security-update`                | Checks that what a group holds back for someone to merge is held back for security updates too |     |
 
 ## Settings
 

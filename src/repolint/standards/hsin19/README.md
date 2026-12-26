@@ -9,6 +9,9 @@ What my repositories have in common. Each of them says `extend = "hsin19"` in it
 - [`required/`](required) has the settings that every project with ruff, mypy or TypeScript needs. It may have more.
 - [`oxfmtrc.json`](oxfmtrc.json) is the layout of what belongs to no such project.
 
+Where the updates of Dependabot merge themselves, that is the workflow of
+[hsin19/actions](https://github.com/hsin19/actions). It leaves a group alone whose name ends in `-manual`.
+
 They all have the same three commands:
 
 - **`check:slim`** runs after every change: all of `check` but the end-to-end tests.

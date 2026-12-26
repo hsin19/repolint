@@ -15,6 +15,8 @@ from repolint.rule import rule
 
 WORKFLOW = r"^\.github/workflows/[^/]+\.ya?ml$"
 ACTION = r"^\.github/.+\.ya?ml$|(^|/)action\.ya?ml$"
+# How an action of the same repository begins.
+LOCAL = ("./", "$/")
 # An action as a line of YAML has it, up to the end of the line.
 USED = re.compile(r"""(["']?)([^\s"',}]+)\1\s*(?:#.*)?""")
 COMMIT = re.compile(r"@[0-9a-f]{40}$")
@@ -49,8 +51,8 @@ def on_pull_request(repo: Repository) -> set[str]:
             continue
         reached.add(file)
         for used in uses(repo, file):
-            if used.startswith("./"):
-                called = [os.path.normpath(os.path.join(used, name)) for name in ("", "action.yml", "action.yaml")]
+            if used.startswith(LOCAL):
+                called = [os.path.normpath(os.path.join(used[2:], name)) for name in ("", "action.yml", "action.yaml")]
                 todo += [path for path in called if path in repo.files]
     return reached
 
@@ -104,7 +106,7 @@ def unpinned_action(repo: Repository) -> Iterator[Diagnostic]:
     - uses: someone/tool@3d3c42e5aac5ba805825da76410c181273ba90b1 # v2.10.0
     ```
     """
-    own = ("./", "docker://", f"{owner(repo)}/")
+    own = (*LOCAL, "docker://", f"{owner(repo)}/")
     for file in repo.matching(ACTION):
         lines = repo.text(file).split("\n")
         for used in uses(repo, file):

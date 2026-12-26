@@ -42,7 +42,7 @@ repolint: there is no rule `no-such-rule`; `repolint rule` lists them all
 ```console
 $ repolint rule
 actionlint                  Runs [actionlint](https://github.com/rhysd/actionlint) on the workflows, and ShellCheck on the scripts in them
-automerged-security-update  Checks that what a `-manual` group holds back is held back for security updates too (off by default)
+automerged-security-update  Checks that what a group holds back for someone to merge is held back for security updates too (off by default)
 broken-path                 Checks that the files and folders a Markdown document names are there
 ci-only-check               Checks that a pull request runs no command that `check` leaves out (off by default)
 drifted-file                Checks that a file which several repositories share is the same as its original (off by default)
