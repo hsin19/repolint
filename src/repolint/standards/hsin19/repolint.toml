@@ -1,0 +1,45 @@
+# What my repositories have in common. One that says `extend = "hsin19"` starts from here.
+extend-select = [
+    "automerged-security-update",
+    "ci-only-check",
+    "drifted-file",
+    "drifted-setting",
+    "local-only-check",
+    "misplaced-test",
+    "missing-command",
+    "orphan-readme",
+    "untested-automerge",
+]
+
+[missing-command.commands]
+"check:slim" = "It is for after every change: all of `check` but the end-to-end tests."
+check = "It is for before a pull request: all that CI runs."
+fix = "It repairs what can be repaired."
+
+[drifted-file]
+originals = "copied"
+
+[drifted-setting]
+required = "required"
+
+# The workflow of hsin19/actions, and the groups that it leaves to me.
+[untested-automerge]
+workflow = "*/dependabot-automerge.yml"
+manual = "*-manual"
+
+[automerged-security-update]
+workflow = "*/dependabot-automerge.yml"
+manual = "*-manual"
+
+[oxfmt]
+config = "oxfmtrc.json"
+
+# Scripts that belong to no project are held to what the projects have to say.
+[ruff]
+config = "required/pyproject.toml"
+
+[ruff-format]
+config = "required/pyproject.toml"
+
+[shfmt]
+args = ["--indent=4", "--case-indent", "--binary-next-line"]

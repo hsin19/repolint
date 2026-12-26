@@ -1,0 +1,7 @@
+extend = "hsin19"
+
+[per-file-ignores]
+# They are the repositories that the cases build, not this one.
+"tests/mdtest/*" = ["broken-path", "mismatched-version"]
+# It names the comments it looks for.
+"src/repolint/rules/suppressions.py" = ["unexplained-suppression"]

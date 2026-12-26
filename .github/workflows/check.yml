@@ -29,3 +29,22 @@ jobs:
       # A new check goes in Taskfile.yml, not here, so that a laptop and CI run the same list.
       - name: task check
         run: task check
+
+  # As other repositories use it: only to set it up for a later step, and to check.
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup repolint
+        uses: ./
+        with:
+          args: ''
+
+      - name: What a later step has
+        run: command -v uvx && test "$REPOLINT_OUTPUT_FORMAT" = github
+
+      - name: repolint
+        uses: ./
