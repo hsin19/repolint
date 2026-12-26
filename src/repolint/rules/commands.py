@@ -7,6 +7,7 @@ import re
 import shlex
 from collections.abc import Iterator
 from itertools import takewhile
+from pathlib import PurePosixPath
 from typing import Any
 
 from repolint.diagnostic import Diagnostic
@@ -178,12 +179,45 @@ def local_only_check(repo: Repository) -> Iterator[Diagnostic]:
         )
 
 
+# Which configs say where a tool looks for tests, and what they say it with.
+TESTS = {
+    "Vitest": (r"(^|/)vite(st)?\.config\.[cm]?[jt]s$", r"\btest:\s*\{", r"\binclude:\s*\[([^\]]*)\]"),
+    "Playwright": (r"(^|/)playwright\.config\.[cm]?[jt]s$", r"\btestDir:", r"\btestDir:(.*)"),
+}
+
+
+def looked_for(repo: Repository, test: str, tool: str) -> tuple[str, list[str]]:
+    """The nearest config that says where the tool looks for this test, and the globs in it."""
+    configs, about, where = TESTS[tool]
+    near = [
+        config
+        for config in repo.matching(configs)
+        if PurePosixPath(config).parent in PurePosixPath(test).parents and re.search(about, repo.text(config))
+    ]
+    # Vitest takes vitest.config before vite.config, as the alphabet has it.
+    config = max(near, key=lambda each: (each.count("/"), each), default="")
+    said = re.findall(r"[\"'`]([^\"'`]+)[\"'`]", " ".join(re.findall(where, repo.text(config))))
+    return config, [f"{each}/**" for each in said] if tool == "Playwright" else [
+        each for each in said if "test" in each
+    ]
+
+
+def takes(glob: str, file: str) -> bool:
+    """Whether a glob takes a file. One with more to it than `**`, `*` and `{a,b}` is said to."""
+    if not re.fullmatch(r"([\w./* @-]|\{[\w./* @,-]+\})+", glob):
+        return True
+    regex = {"**/": "(.*/)?", "**": ".*", "*": "[^/]*", "{": "(", ",": "|", "}": ")"}
+    parts = re.findall(r"\*\*/|\*\*|[*{,}]|[^*{,}]+", glob.removeprefix("./"))
+    return re.fullmatch("".join(regex.get(part) or re.escape(part) for part in parts), file) is not None
+
+
 @rule
 def misplaced_test(repo: Repository) -> Iterator[Diagnostic]:
     """
     ## What it does
-    Checks that every test is where something runs it. Playwright runs `*.spec.ts` in `e2e/`, and Vitest `*.test.ts`
-    anywhere else. Only for a repository that runs its checks with `repolint run`.
+    Checks that every test is where something runs it. In `e2e/` that is Playwright, for `*.spec.ts`, and anywhere
+    else Vitest, for `*.test.ts`, each as far as `testDir` or `include` in its config reaches. Only for a repository
+    that runs its checks with `repolint run`.
 
     ## Why is this bad?
     A test that nothing runs looks just like one that passes.
@@ -191,7 +225,13 @@ def misplaced_test(repo: Repository) -> Iterator[Diagnostic]:
     if not command_file(repo):
         return
     for file in repo.matching(r"\.(test|spec)\.[cm]?[jt]sx?$"):
-        in_browser = "e2e" in file.split("/")[:-1]
-        if (".spec." in file.rpartition("/")[2]) != in_browser:
-            help = "Vitest runs `*.test.ts` outside of `e2e/`, and Playwright `*.spec.ts` in it. Rename it or move it."
+        tool, name = ("Playwright", "*.spec.ts") if "e2e" in file.split("/")[:-1] else ("Vitest", "*.test.ts")
+        config, globs = looked_for(repo, file, tool)
+        inside = file.removeprefix(config.rpartition("/")[0] + "/")
+        if not file.endswith(name[1:]):
+            help = "In `e2e/` a test is for Playwright, anywhere else for Vitest. Rename it or move it."
+            yield Diagnostic(f"A test for {tool} should be named `{name}`", file, help=help)
+        elif globs and not any(takes(glob, inside) for glob in globs):
+            only = ", ".join(f"`{glob}`" for glob in globs)
+            help = f"By {config}, {tool} only takes {only}. Move the test, or add its folder there."
             yield Diagnostic("Nothing runs this test", file, help=help)

@@ -27,6 +27,8 @@ PATH = re.compile(r"[\w@.+~-]+(?:/[\w@.+~-]+)*/?")
 # In these, a path says what was there at the time.
 RECORD = re.compile(r"(?:^|/)(?:adr|adrs|decisions)/|(?:^|/)CHANGELOG[^/]*$")
 ADR = re.compile(r"docs/adr/(\d{4})(?:-[a-z0-9]+)+\.md")
+# A line of a list, a table or a drawing that begins with the name of a workflow, unless it links to another repository.
+LISTED = re.compile(r"\s*(?:[-*+|]\s+\[?[`*]*)?([\w.-]+\.ya?ml)\b(?![`*]*\]\(http)")
 
 
 @rule
@@ -186,19 +188,25 @@ def orphan_readme(repo: Repository) -> Iterator[Diagnostic]:
 
 
 @rule
-def unlisted_workflow(repo: Repository) -> Iterator[Diagnostic]:
+def outdated_workflow_list(repo: Repository) -> Iterator[Diagnostic]:
     """
     ## What it does
-    Checks that the README of `.github/workflows`, where there is one, names every workflow.
+    Checks that the README of `.github/workflows`, where there is one, names every workflow, and lists none that is
+    gone.
 
     ## Why is this bad?
     Who reads the list takes it for complete.
     """
     readme = ".github/workflows/README.md"
     if text := repo.text(readme):
+        named = re.findall(r"[\w.-]+\.ya?ml", text)
         for file in repo.matching(WORKFLOW):
-            if (name := file.rpartition("/")[2]) not in text:
+            if (name := file.rpartition("/")[2]) not in named:
                 yield Diagnostic(f"`{name}` is not in the list", readme, help=f"Add what `{file}` is for.")
+        for number, line in enumerate(text.split("\n"), 1):
+            if (listed := LISTED.match(line)) and listed[1] not in repo.endings:
+                message = f"`{listed[1]}` is in the list, but not there"
+                yield Diagnostic(message, readme, number, listed.start(1) + 1, len(listed[1]), "Take it out.")
 
 
 @rule
@@ -221,18 +229,27 @@ def misnamed_adr(repo: Repository) -> Iterator[Diagnostic]:
 
 
 @rule
-def unlisted_adr(repo: Repository) -> Iterator[Diagnostic]:
+def outdated_adr_list(repo: Repository) -> Iterator[Diagnostic]:
     """
     ## What it does
-    Checks that a list of the decision records has all of them. It looks at `README.md` and `docs/adr/README.md`.
+    Checks that a list of the decision records has all of them, and none that is gone. It looks at `README.md` and
+    `docs/adr/README.md`.
 
     ## Why is this bad?
     Who reads the list takes it for complete, and decides again what is already decided.
     """
     numbers = [named[1] for file in repo.files if (named := ADR.fullmatch(file))]
     for readme in ("README.md", "docs/adr/README.md"):
-        listed = set(re.findall(r"\b\d{4}\b", "\n".join(prose(repo.text(readme)))))
+        lines = [list(re.finditer(r"\b\d{4}\b", line)) for line in prose(repo.text(readme))]
+        listed = {found[0] for line in lines for found in line}
         if listed.intersection(numbers):
             for number in numbers:
                 if number not in listed:
                     yield Diagnostic(f"ADR {number} is not in the list", readme, help="Add its number and title.")
+        for at, line in enumerate(lines, 1):
+            # Two of them make a line a list. Elsewhere such a number can be anything.
+            if len({found[0] for found in line}.intersection(numbers)) > 1:
+                for found in line:
+                    if found[0].startswith("0") and found[0] not in numbers:
+                        message = f"ADR {found[0]} is in the list, but not there"
+                        yield Diagnostic(message, readme, at, found.start() + 1, 4, "Take it out.")

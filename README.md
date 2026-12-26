@@ -62,19 +62,19 @@ why that is bad, and an example. 🔧 means that `--fix` repairs it.
 | `ruff`              | Runs [ruff](https://docs.astral.sh/ruff/) on Python scripts that belong to no project | 🔧  |
 | `ruff-format`       | Checks the layout of Python scripts that belong to no project                         | 🔧  |
 
-| Workflows           |                                                                                                                |     |
-| ------------------- | -------------------------------------------------------------------------------------------------------------- | --- |
-| `actionlint`        | Runs [actionlint](https://github.com/rhysd/actionlint) on the workflows, and ShellCheck on the scripts in them |     |
-| `unpinned-action`   | Checks that a workflow names an action by a commit, with its version in a comment                              | 🔧  |
-| `missing-timeout`   | Checks that every job of a workflow says how long it may take                                                  |     |
-| `unlisted-workflow` | Checks that the README of `.github/workflows`, where there is one, names every workflow                        |     |
+| Workflows                |                                                                                                                      |     |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- | --- |
+| `actionlint`             | Runs [actionlint](https://github.com/rhysd/actionlint) on the workflows, and ShellCheck on the scripts in them       |     |
+| `unpinned-action`        | Checks that a workflow names an action by a commit, with its version in a comment                                    | 🔧  |
+| `missing-timeout`        | Checks that every job of a workflow says how long it may take                                                        |     |
+| `outdated-workflow-list` | Checks that the README of `.github/workflows`, where there is one, names every workflow, and lists none that is gone |     |
 
 | Documents and config files |                                                                                                                  |     |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------- | --- |
 | `oxfmt`                    | Checks the layout of Markdown, JSON, YAML and TOML files with [oxfmt](https://oxc.rs/docs/guide/usage/formatter) | 🔧  |
 | `broken-path`              | Checks that the files and folders a Markdown document names are there                                            |     |
 | `misnamed-adr`             | Checks the names of the decision records in `docs/adr/`                                                          |     |
-| `unlisted-adr`             | Checks that a list of the decision records has all of them                                                       |     |
+| `outdated-adr-list`        | Checks that a list of the decision records has all of them, and none that is gone                                |     |
 
 | What has to agree    |                                                                                      |     |
 | -------------------- | ------------------------------------------------------------------------------------ | --- |

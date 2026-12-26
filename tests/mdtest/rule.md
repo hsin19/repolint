@@ -54,6 +54,8 @@ misplaced-test              Checks that every test is where something runs it
 missing-command             Checks that the repository has the commands `check:slim`, `check` and `fix`, in `Taskfile.yml` or `package.json`
 missing-timeout             Checks that every job of a workflow says how long it may take
 orphan-readme               Checks that some other document leads to the `README.md` of every folder
+outdated-adr-list           Checks that a list of the decision records has all of them, and none that is gone
+outdated-workflow-list      Checks that the README of `.github/workflows`, where there is one, names every workflow, and lists none that is gone
 oxfmt                       Checks the layout of Markdown, JSON, YAML and TOML files with [oxfmt](https://oxc.rs/docs/guide/usage/formatter)
 ruff                        Runs [ruff](https://docs.astral.sh/ruff/) on Python scripts that belong to no project
 ruff-format                 Checks the layout of Python scripts that belong to no project
@@ -61,8 +63,6 @@ shellcheck                  Runs [ShellCheck](https://www.shellcheck.net) on eve
 shfmt                       Checks the layout of shell scripts with [shfmt](https://github.com/mvdan/sh)
 unbraced-variable           Checks for a variable directly before a character that is not ASCII, such as Chinese
 unexplained-suppression     Checks that a comment that switches a check off says why
-unlisted-adr                Checks that a list of the decision records has all of them
-unlisted-workflow           Checks that the README of `.github/workflows`, where there is one, names every workflow
 unpinned-action             Checks that a workflow names an action by a commit, with its version in a comment
 untested-automerge          Checks that an update of an action that no pull request runs is not merged unseen
 unused-suppression          Checks that what `repolint.toml` and `repolint: ignore[...]` comments leave out is still found
