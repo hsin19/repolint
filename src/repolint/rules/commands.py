@@ -69,25 +69,24 @@ class Checks:
         self.file = command_file(repo)
         self.commands = commands(repo, self.file)
         self.runner = ""
-        self.local: set[str] = set()
         self.slim: set[str] = set()
-        for name in ("check:slim", "check"):
-            for line in self.commands.get(name, []):
-                before, called, listed = line.partition(RUN)
-                if called:
-                    self.slim |= self.listed(listed)
-                self.local |= set(re.findall(r"\b(?:task|(?:p?npm|yarn|bun) run) ([\w:.-]+)", before))
-        self.local = (self.local | self.slim) - {"check:slim"}
+        lines = [line.partition(RUN) for name in ("check:slim", "check") for line in self.commands.get(name, [])]
+        for _, called, listed in lines:
+            if called:
+                self.slim |= self.listed(listed)
+        # `check` calls the others by the same runner.
+        calls = re.compile(rf"(?:^|\s){re.escape(self.runner)} ([\w:.-]+)")
+        self.local = self.slim.union(*(calls.findall(before) for before, _, _ in lines)) - {"check:slim"}
         # What only CI runs, and where.
         self.extra: dict[str, tuple[str, int, int]] = {}
         self.ran: set[str] = set()
         for file in sorted(on_pull_request(repo)):
-            lines = repo.text(file).split("\n")
+            text = repo.text(file).split("\n")
             for step in steps(repo, file):
                 for name in self.look(step):
                     command, first = f"{self.runner} {name}", step["run"].line
-                    number = next(each for each in range(first, len(lines) + 1) if command in lines[each - 1])
-                    self.extra.setdefault(name, (file, number, lines[number - 1].index(command) + 1))
+                    number = next(each for each in range(first, len(text) + 1) if command in text[each - 1])
+                    self.extra.setdefault(name, (file, number, text[number - 1].index(command) + 1))
 
     def listed(self, text: str) -> set[str]:
         said = words(text)

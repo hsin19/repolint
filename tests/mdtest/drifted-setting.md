@@ -59,6 +59,19 @@ enable_error_code = ["exhaustive-match"]
 
 ## Projects that lack a setting
 
+`tsconfig.json`:
+
+```json
+{ "compilerOptions": { "strict": false, "noUncheckedIndexedAccess": true }, "extends": "./web/base.json" }
+```
+
+`pyproject.toml`:
+
+```toml
+[tool.mypy]
+enable_error_code = ["exhaustive-match", "ignore-without-code", "unused-awaitable"]
+```
+
 `Taskfile.yml`:
 
 ```yaml
@@ -80,6 +93,14 @@ drifted-setting: `ruff.lint.select` lacks PT, DTZ
  --> loose/pyproject.toml
 help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
 
+drifted-setting: `mypy.strict` has to be true
+ --> pyproject.toml
+help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
+
+drifted-setting: `strict` has to be true
+ --> tsconfig.json
+help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
+
 drifted-setting: `erasableSyntaxOnly` has to be true
  --> web/tsconfig.worker.json
 help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
@@ -92,7 +113,7 @@ drifted-setting: `verbatimModuleSyntax` has to be true
  --> web/tsconfig.worker.json
 help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
 
-Found 6 errors.
+Found 8 errors.
 [1]
 ```
 

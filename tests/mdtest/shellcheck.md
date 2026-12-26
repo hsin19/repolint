@@ -42,7 +42,7 @@ Found 1 error.
 [1]
 ```
 
-## A script without an extension
+## A script without an extension, or with another one
 
 The first line says what it is.
 
@@ -53,6 +53,19 @@ The first line says what it is.
 echo $1
 ```
 
+`tools/posix`:
+
+```sh
+#!/bin/sh -e
+echo $1
+```
+
+`tools/completion.bash`:
+
+```bash
+echo $1
+```
+
 `tools/other`:
 
 ```python
@@ -60,10 +73,19 @@ echo $1
 print("$1")
 ```
 
+`tools/notes.txt`:
+
+```text
+It starts with #!/bin/bash
+echo $1
+```
+
 ```console
 $ repolint check --select shellcheck --output-format concise
+tools/completion.bash:1:6: shellcheck: SC2086 Double quote to prevent globbing and word splitting.
+tools/posix:2:6: shellcheck: SC2086 Double quote to prevent globbing and word splitting.
 tools/run:2:6: shellcheck: SC2086 Double quote to prevent globbing and word splitting.
-Found 1 error.
+Found 3 errors.
 [1]
 ```
 

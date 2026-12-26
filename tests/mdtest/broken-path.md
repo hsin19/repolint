@@ -151,6 +151,18 @@ echo "[x](docs/nothing.md)"
    [x](docs/nothing.md)
    ```
 
+2. ```markdown
+   [x](docs/nothing.md)
+   ```
+
+- ```markdown
+  [x](docs/nothing.md)
+  ```
+
+> ```markdown
+> [x](docs/nothing.md)
+> ```
+
 ~~~~markdown
 ```bash
 ~~~
@@ -226,6 +238,36 @@ It was `scripts/old.sh`, now in [the old one](../../scripts/old.sh).
 
 ```markdown
 - Removed `scripts/old.sh`
+```
+
+`services/web/CHANGELOG`:
+
+```text
+- Removed `scripts/old.sh`
+```
+
+`services/web/CHANGELOG-2025.md`:
+
+```markdown
+- Removed `scripts/old.sh`
+```
+
+`adr/1.md`:
+
+```markdown
+It was `scripts/old.sh`.
+```
+
+`docs/adrs/1.md`:
+
+```markdown
+It was `scripts/old.sh`.
+```
+
+`decisions/1.md`:
+
+```markdown
+It was `scripts/old.sh`.
 ```
 
 ```console

@@ -25,7 +25,8 @@ SUPPRESSION = re.compile(
         ]
     )
 )
-COMMENT = re.compile(r"\s*(?:#|//|/\*|<!--|\*|--|;)")
+# A comment that says something, or the end of a longer one. Not the first line of a script.
+COMMENT = re.compile(r"\s*(?:(?:#(?!!)|//|/\*|<!--|\*|--|;).*\w{2}|(?:\*/|-->)$)")
 WHY = "Say after it, or on the line above, why the check is wrong here. Without a reason nobody dares to remove it."
 
 

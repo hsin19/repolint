@@ -6,9 +6,9 @@ scripts, workflows, documents and config files, and whether two places that have
 ```console
 $ repolint check
 broken-path: `docs/install.md` is not there
- --> README.md:12:18
+  --> README.md:13:18
    |
-12 | Read [the setup](docs/install.md) first.
+13 | Read [the setup](docs/install.md) first.
    |                  ^^^^^^^^^^^^^^^
    |
 help: Name the file that took its place, or take it out.
@@ -121,8 +121,10 @@ ignore = ["oxfmt"]
 ```
 
 `select` lists the only rules to run. Each exception needs a reason (`unexplained-suppression`), and one that nothing
-needs any more is reported (`unused-suppression`). What ShellCheck, actionlint and oxfmt find can also be left out where
-these look for that themselves: `# shellcheck disable=`, actionlint's config file and `.prettierignore`.
+needs any more is reported (`unused-suppression`).
+
+What another tool finds is better left out where that tool looks for it: with `# shellcheck disable=`, `# noqa`,
+`.prettierignore`, or in the config file of actionlint. Then its own `--fix` knows about it too.
 
 ## Running checks
 
@@ -152,8 +154,8 @@ A rule is a function in [`src/repolint/rules`](src/repolint/rules) that yields w
 the function, and its docstring is what `repolint rule` prints. As in ruff, the name says what is wrong, so that
 "ignore unpinned action" reads well.
 
-The tests are the documents in [`tests/mdtest`](tests/mdtest), one for each rule. A section shows the files of a
-repository, the commands to run in it, and all that they print:
+The tests are the documents in [`tests/mdtest`](tests/mdtest), one for each rule and some for the rest. A section shows
+the files of a repository, the commands to run in it, all that they print, and what they exit with unless it is 0:
 
 ````markdown
 ## A variable without braces

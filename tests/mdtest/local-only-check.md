@@ -117,11 +117,11 @@ jobs:
 ```
 
 ```console
-$ repolint check --select local-only-check --output-format concise
+$ repolint check --select local-only-check,ci-only-check --output-format concise
 package.json: local-only-check: No pull request runs `test:e2e`
 Found 1 error.
 [1]
 $ sed -i.bak 's/check:slim/check/' .github/workflows/check.yml
-$ repolint check --select local-only-check
+$ repolint check --select local-only-check,ci-only-check
 All checks passed!
 ```

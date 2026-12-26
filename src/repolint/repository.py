@@ -90,7 +90,7 @@ class Repository:
         if not asked:
             return set()
         done = subprocess.run(
-            ["git", "check-ignore", "--no-index", "-z", "--stdin"],
+            ["git", "check-ignore", "-z", "--stdin"],
             input="\0".join(asked),
             capture_output=True,
             text=True,

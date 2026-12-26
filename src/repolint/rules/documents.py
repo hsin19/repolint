@@ -122,7 +122,7 @@ def looks_like_a_path(repo: Repository, mention: Mention) -> bool:
     first, _, rest = mention.text.removeprefix("./").partition("/")
     folders = PurePosixPath(mention.file).parents
     there = any(resolve(str(folder), first) in repo.paths for folder in folders)
-    return there and re.search(r"^$|/$|\.[A-Za-z]\w*$|(^|/)[A-Z]\w+file$", rest) is not None
+    return there and re.search(r"/$|\.[A-Za-z]\w*$|(^|/)[A-Z]\w+file$", rest) is not None
 
 
 @rule
