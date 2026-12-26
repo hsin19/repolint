@@ -9,6 +9,7 @@ jobs:
     steps:
       - uses: someone/checkout@v1
       - uses: ./.github/actions/tools
+      - uses: ./.github/actions/more
   auto-merge:
     uses: me/actions/.github/workflows/dependabot-automerge.yml@v1
 ```
@@ -21,6 +22,14 @@ runs:
     - uses: someone/tools@v1
 ```
 
+`.github/actions/more/action.yaml`:
+
+```yaml
+runs:
+  steps:
+    - uses: someone/more@v1
+```
+
 `.github/workflows/deploy.yml`:
 
 ```yaml
@@ -28,6 +37,7 @@ on: push
 jobs:
   deploy:
     steps:
+      - uses: someone/more@v1
       - uses: someone/checkout@v1
       - uses: someone/tools@v1
       - uses: someone/deploy@v1
@@ -72,9 +82,9 @@ untested-automerge: No pull request runs `someone/deploy`, but its version updat
 help: A green pull request says nothing about it. Put it in a group of .github/dependabot.yml whose name ends in `-manual`, one for each kind (`applies-to: security-updates`).
 
 untested-automerge: No pull request runs `someone/upload/part`, but its security updates are merged unseen
- --> .github/workflows/deploy.yml:8:15
+ --> .github/workflows/deploy.yml:9:15
   |
-8 |       - uses: someone/upload/part@v1
+9 |       - uses: someone/upload/part@v1
   |               ^^^^^^^^^^^^^^^^^^^
   |
 help: A green pull request says nothing about it. Put it in a group of .github/dependabot.yml whose name ends in `-manual`, one for each kind (`applies-to: security-updates`).

@@ -10,6 +10,7 @@ from repolint.repository import Repository
 from repolint.rule import rule
 
 NUMBER = r"(\d+(?:\.\d+)*)"
+FROM = r"^FROM (?:--platform=\S+ )?(?:\S+/)?"
 MAJOR = r"(\d+)"
 # Four digits after a name are a port: postgres:5432.
 TAG = r"(\d{1,3}(?:\.\d+)*)\b"
@@ -17,14 +18,14 @@ TAG = r"(\d{1,3}(?:\.\d+)*)\b"
 PLACES = {
     "Node.js": [
         (r"(^|/)\.(node-version|nvmrc)$", rf"^v?{NUMBER}"),
-        (r"(^|/)[^/]*Dockerfile[^/]*$", rf"^FROM (?:\S+/)?node:{NUMBER}"),
+        (r"(^|/)[^/]*Dockerfile[^/]*$", rf"{FROM}node:{NUMBER}"),
         # The oldest that works, and types that have no release for each of Node's: only the major has to agree.
         (r"(^|/)package\.json$", rf'^\s*"node": "\D*{MAJOR}'),
         (r"(^|/)(package\.json|pnpm-workspace\.yaml)$", rf"^\s*['\"]?@types/node['\"]?: ['\"]?[\^~]?{MAJOR}"),
     ],
     "Python": [
         (r"(^|/)\.python-version$", rf"^{NUMBER}"),
-        (r"(^|/)[^/]*Dockerfile[^/]*$", rf"^FROM (?:\S+/)?python:{NUMBER}"),
+        (r"(^|/)[^/]*Dockerfile[^/]*$", rf"{FROM}python:{NUMBER}"),
     ],
     ".NET": [
         (r"(^|/)global\.json$", rf'^\s*"version": "{NUMBER}'),
@@ -33,10 +34,10 @@ PLACES = {
     ],
     "Go": [
         (r"(^|/)go\.mod$", rf"^go {NUMBER}"),
-        (r"(^|/)[^/]*Dockerfile[^/]*$", rf"^FROM (?:\S+/)?golang:{NUMBER}"),
+        (r"(^|/)[^/]*Dockerfile[^/]*$", rf"{FROM}golang:{NUMBER}"),
     ],
 }
-IMAGE = re.compile(r"^\s*(?:- )?(?:image:|FROM) ['\"]?([a-z][\w./-]*):\d", re.MULTILINE)
+IMAGE = re.compile(r"^\s*(?:- )?(?:image:|FROM(?: --platform=\S+)?) ['\"]?([a-z][\w./-]*):\d", re.MULTILINE)
 COVERED = ("node", "python", "golang")
 
 

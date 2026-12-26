@@ -86,6 +86,8 @@ jobs:
       -   uses:   "someone/tool@v2"
       - { uses: someone/tool@v2, with: { a: b } }
       - uses: 'someone/tool@3d3c42e5aac5ba805825da76410c181273ba90b1' # v7.0.1
+      - uses: someone/tool@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+      - uses: docker://alpine:3.22
       - run: |
           cat <<EOF
           - uses: someone/tool@v2

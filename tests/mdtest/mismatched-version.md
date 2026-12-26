@@ -144,3 +144,202 @@ package.json:6:22: mismatched-version: Node.js is 25 here and 26.6.1 in .node-ve
 Found 5 errors.
 [1]
 ```
+
+## Everywhere the version of a language can stand
+
+`.nvmrc`:
+
+```text
+v26.6.1
+```
+
+`a/.node-version`:
+
+```text
+26.5.0
+```
+
+`a/package.json`:
+
+```json
+{
+  "devDependencies": {
+    "@types/node": "~25.1.0"
+  },
+  "engines": {
+    "node": "^25"
+  }
+}
+```
+
+`pnpm-workspace.yaml`:
+
+```yaml
+catalog:
+  '@types/node': ^25.0.0
+```
+
+`a/pnpm-workspace.yaml`:
+
+```yaml
+catalog:
+  "@types/node": 25.0.0
+```
+
+`.python-version`:
+
+```text
+3.14.2
+```
+
+`a/.python-version`:
+
+```text
+3.13
+```
+
+`global.json`:
+
+```json
+{
+  "version": "11.0.100"
+}
+```
+
+`a/global.json`:
+
+```json
+{
+  "version": "10.0.100"
+}
+```
+
+`Directory.Build.props`:
+
+```xml
+<TargetFramework>net10.0</TargetFramework>
+```
+
+`a/App.csproj`:
+
+```xml
+<TargetFramework>net10.0</TargetFramework>
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+container: mcr.microsoft.com/dotnet/sdk:10.0
+```
+
+`compose.yaml`:
+
+```yaml
+image: mcr.microsoft.com/dotnet/aspnet:10.0
+```
+
+`go.mod`:
+
+```text
+go 1.27.1
+```
+
+`a/go.mod`:
+
+```text
+go 1.26.0
+```
+
+`Dockerfile`:
+
+```dockerfile
+FROM --platform=$BUILDPLATFORM node:26.4
+FROM --platform=$BUILDPLATFORM docker.io/library/python:3.12-slim
+FROM golang:1.26
+FROM mcr.microsoft.com/dotnet/runtime:10.0
+```
+
+`a/api.Dockerfile.dev`:
+
+```dockerfile
+FROM node:26.3
+FROM python:3.11
+FROM docker.io/library/golang:1.27.1
+```
+
+```console
+$ repolint check --select mismatched-version --output-format concise
+.github/workflows/check.yml:1:41: mismatched-version: .NET is 10.0 here and 11.0.100 in global.json:2
+Directory.Build.props:1:21: mismatched-version: .NET is 10.0 here and 11.0.100 in global.json:2
+Dockerfile:1:37: mismatched-version: Node.js is 26.4 here and 26.6.1 in .nvmrc:1
+Dockerfile:2:57: mismatched-version: Python is 3.12 here and 3.14.2 in .python-version:1
+Dockerfile:3:13: mismatched-version: Go is 1.26 here and 1.27.1 in go.mod:1
+Dockerfile:4:39: mismatched-version: .NET is 10.0 here and 11.0.100 in global.json:2
+a/.node-version:1:1: mismatched-version: Node.js is 26.5.0 here and 26.6.1 in .nvmrc:1
+a/.python-version:1:1: mismatched-version: Python is 3.13 here and 3.14.2 in .python-version:1
+a/App.csproj:1:21: mismatched-version: .NET is 10.0 here and 11.0.100 in global.json:2
+a/api.Dockerfile.dev:1:11: mismatched-version: Node.js is 26.3 here and 26.6.1 in .nvmrc:1
+a/api.Dockerfile.dev:2:13: mismatched-version: Python is 3.11 here and 3.14.2 in .python-version:1
+a/global.json:2:15: mismatched-version: .NET is 10.0.100 here and 11.0.100 in global.json:2
+a/go.mod:1:4: mismatched-version: Go is 1.26.0 here and 1.27.1 in go.mod:1
+a/package.json:3:22: mismatched-version: Node.js is 25 here and 26.6.1 in .nvmrc:1
+a/package.json:6:15: mismatched-version: Node.js is 25 here and 26.6.1 in .nvmrc:1
+a/pnpm-workspace.yaml:2:18: mismatched-version: Node.js is 25 here and 26.6.1 in .nvmrc:1
+compose.yaml:1:40: mismatched-version: .NET is 10.0 here and 11.0.100 in global.json:2
+pnpm-workspace.yaml:2:19: mismatched-version: Node.js is 25 here and 26.6.1 in .nvmrc:1
+Found 18 errors.
+[1]
+```
+
+## Everywhere the version of an image can stand
+
+A Dockerfile or a compose file has it first; after that it counts everywhere.
+
+`compose.yaml`:
+
+```yaml
+services:
+  database:
+    image: 'postgres:18.7'
+  cache:
+    image: ghcr.io/some-one/cache.x:1.2.3
+```
+
+`deploy/compose.prod.yml`:
+
+```yaml
+services:
+  - image: "postgres:18.6"
+```
+
+`Dockerfile`:
+
+```dockerfile
+FROM --platform=linux/amd64 alpine:3.22
+FROM postgres:18.5
+```
+
+`tests/run.sh`:
+
+```bash
+docker run alpine:3.21 && docker run ghcr.io/some-one/cache.x:1.2.4
+IMAGE=postgres:18.4 HOST=my-postgres:18.3 docker run example.com/postgres:18.2
+docker run redis:8.1
+```
+
+`tests/redis.ts`:
+
+```ts
+const images = ["redis:8.0", 'postgres:18'];
+```
+
+```console
+$ repolint check --select mismatched-version --output-format concise
+Dockerfile:2:15: mismatched-version: `postgres` is 18.5 here and 18.7 in compose.yaml:3
+compose.yaml:5:37: mismatched-version: `ghcr.io/some-one/cache.x` is 1.2.3 here and 1.2.4 in tests/run.sh:1
+deploy/compose.prod.yml:2:22: mismatched-version: `postgres` is 18.6 here and 18.7 in compose.yaml:3
+tests/run.sh:1:19: mismatched-version: `alpine` is 3.21 here and 3.22 in Dockerfile:1
+tests/run.sh:2:16: mismatched-version: `postgres` is 18.4 here and 18.7 in compose.yaml:3
+Found 5 errors.
+[1]
+```
