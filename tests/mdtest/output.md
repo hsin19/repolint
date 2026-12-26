@@ -20,7 +20,7 @@ broken-path: `nothing.md` is not there
 1 | …看得出來左邊有沒有切掉。接著是[連結](nothing.md)，後面再補上一大段不相關的說明，讓右邊也超出畫面，才看得出來右…
   |                                       ^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `other.md` is not there
  --> docs/long.md:2:23
@@ -28,7 +28,7 @@ broken-path: `other.md` is not there
 2 |  Tabs before [a link](other.md), 100%
   |                       ^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `first.md` is not there
  --> docs/long.md:3:10
@@ -36,7 +36,7 @@ broken-path: `first.md` is not there
 3 | [A link](first.md) at the start of a line that is much longer than a screen is wide, so that only its end is c…
   |          ^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `last.md` is not there
  --> docs/long.md:4:120
@@ -44,7 +44,7 @@ broken-path: `last.md` is not there
 4 | …hat only its start is cut: [a link](last.md)
   |                                      ^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `wide.md` is not there
  --> docs/long.md:5:103
@@ -52,7 +52,7 @@ broken-path: `wide.md` is not there
 5 | This line is exactly as wide as there is room for, so nothing is cut. x It has a link at the end: [a](wide.md)
   |                                                                                                       ^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 Found 5 errors.
 [1]
@@ -65,11 +65,11 @@ docs/long.md:5:103: broken-path: `wide.md` is not there
 Found 5 errors.
 [1]
 $ repolint check --select broken-path --output-format github
-::error title=repolint (broken-path),file=docs/long.md,line=1,col=74,endLine=1,endColumn=83::docs/long.md:1:74: broken-path: `nothing.md` is not there%0A  help: Name the file that took its place, or take it out.
-::error title=repolint (broken-path),file=docs/long.md,line=2,col=23,endLine=2,endColumn=30::docs/long.md:2:23: broken-path: `other.md` is not there%0A  help: Name the file that took its place, or take it out.
-::error title=repolint (broken-path),file=docs/long.md,line=3,col=10,endLine=3,endColumn=17::docs/long.md:3:10: broken-path: `first.md` is not there%0A  help: Name the file that took its place, or take it out.
-::error title=repolint (broken-path),file=docs/long.md,line=4,col=120,endLine=4,endColumn=126::docs/long.md:4:120: broken-path: `last.md` is not there%0A  help: Name the file that took its place, or take it out.
-::error title=repolint (broken-path),file=docs/long.md,line=5,col=103,endLine=5,endColumn=109::docs/long.md:5:103: broken-path: `wide.md` is not there%0A  help: Name the file that took its place, or take it out.
+::error title=repolint (broken-path),file=docs/long.md,line=1,col=74,endLine=1,endColumn=83::docs/long.md:1:74: broken-path: `nothing.md` is not there%0A  help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
+::error title=repolint (broken-path),file=docs/long.md,line=2,col=23,endLine=2,endColumn=30::docs/long.md:2:23: broken-path: `other.md` is not there%0A  help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
+::error title=repolint (broken-path),file=docs/long.md,line=3,col=10,endLine=3,endColumn=17::docs/long.md:3:10: broken-path: `first.md` is not there%0A  help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
+::error title=repolint (broken-path),file=docs/long.md,line=4,col=120,endLine=4,endColumn=126::docs/long.md:4:120: broken-path: `last.md` is not there%0A  help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
+::error title=repolint (broken-path),file=docs/long.md,line=5,col=103,endLine=5,endColumn=109::docs/long.md:5:103: broken-path: `wide.md` is not there%0A  help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 Found 5 errors.
 [1]
 $ REPOLINT_OUTPUT_FORMAT=concise repolint check --select broken-path

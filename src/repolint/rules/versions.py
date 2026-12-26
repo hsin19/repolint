@@ -8,6 +8,7 @@ from repolint.diagnostic import Diagnostic
 from repolint.parse import place
 from repolint.repository import Repository
 from repolint.rule import rule
+from repolint.rules.documents import RECORD
 
 NUMBER = r"(\d+(?:\.\d+)*)"
 DOCKERFILE = r"Dockerfile[^/]*$"
@@ -21,17 +22,17 @@ PLACES = {
         (r"(^|/)\.(node-version|nvmrc)$", rf"^v?{NUMBER}"),
         (DOCKERFILE, rf"{FROM}node:{NUMBER}"),
         # The oldest that works, and types that have no release for each of Node's: only the major has to agree.
-        (r"(^|/)package\.json$", rf'^\s*"node": "\D*{MAJOR}'),
-        (r"(^|/)(package\.json|pnpm-workspace\.yaml)$", rf"^\s*['\"]@types/node['\"]: ['\"]?[\^~]?{MAJOR}"),
+        (r"(^|/)package\.json$", rf'"node": "[\^~>=<v ]*{MAJOR}'),
+        (r"(^|/)(package\.json|pnpm-workspace\.yaml)$", rf"['\"]@types/node['\"]: ['\"]?[\^~]?{MAJOR}"),
     ],
     "Python": [
         (r"(^|/)\.python-version$", rf"^{NUMBER}"),
         (DOCKERFILE, rf"{FROM}python:{NUMBER}"),
     ],
     ".NET": [
-        (r"(^|/)global\.json$", rf'^\s*"version": "{NUMBER}'),
+        (r"(^|/)global\.json$", rf'"version": "{NUMBER}'),
         (r"\.(props|csproj)$", rf"<TargetFramework>net{NUMBER}"),
-        (rf"\.ya?ml$|{DOCKERFILE}", rf"\bdotnet/\S*?:{NUMBER}"),
+        (rf"\.(ya?ml|md)$|{DOCKERFILE}", rf"\bdotnet/\S*?:{NUMBER}"),
     ],
     "Go": [
         (r"(^|/)go\.mod$", rf"^go {NUMBER}"),
@@ -53,7 +54,7 @@ class Pin(NamedTuple):
 
 def pins(repo: Repository, files: str, line: str) -> Iterator[Pin]:
     for file in repo.written:
-        if re.search(files, file):
+        if re.search(files, file) and not RECORD.search(file):
             text = repo.text(file)
             for found in re.finditer(line, text, re.MULTILINE):
                 version = tuple(int(number) for number in found[1].split("."))
@@ -71,7 +72,8 @@ def mismatched_version(repo: Repository) -> Iterator[Diagnostic]:
     """
     ## What it does
     Checks that a version is the same everywhere it stands. It knows Node.js, Python, .NET, Go, and every image that a
-    Dockerfile or a compose file names. `3.14` and `3.14.2` are the same.
+    Dockerfile or a compose file names, and looks for them in documents too, but not in decision records and
+    changelogs. `3.14` and `3.14.2` are the same.
 
     ## Why is this bad?
     The tests pass on one version, and what is deployed runs on the other. Dependabot updates some of the places and
@@ -86,7 +88,7 @@ def mismatched_version(repo: Repository) -> Iterator[Diagnostic]:
     }
     for image in sorted(images):
         if not COVERED.search(image):
-            everywhere[f"`{image}`"] = list(pins(repo, r"(?<!\.md)$", rf"(?:^|[\s'\"=]){re.escape(image)}:{TAG}"))
+            everywhere[f"`{image}`"] = list(pins(repo, "", rf"(?:^|[\s'\"=]){re.escape(image)}:{TAG}"))
     for name, found in everywhere.items():
         for pin in found:
             newer = max((other for other in found if other.version > pin.version and differ(pin, other)), default=None)
@@ -97,5 +99,5 @@ def mismatched_version(repo: Repository) -> Iterator[Diagnostic]:
                     pin.line,
                     pin.column,
                     len(pin.text),
-                    "What is tested is not what runs. Move them together.",
+                    "Only one of them can be what runs. Move them together.",
                 )

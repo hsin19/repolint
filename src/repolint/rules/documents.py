@@ -141,6 +141,8 @@ def broken_path(repo: Repository) -> Iterator[Diagnostic]:
     ```markdown
     The rules are in [`docs/rules.md`](docs/rules.md), and `scripts/lint.sh` runs them.
     ```
+
+    A file in another repository begins with the name of that one: `other/scripts/lint.sh`.
     """
     missing = [
         mention
@@ -157,7 +159,8 @@ def broken_path(repo: Repository) -> Iterator[Diagnostic]:
                 mention.line,
                 mention.column,
                 len(mention.text),
-                "Name the file that took its place, or take it out.",
+                "Name the file that took its place, or take it out. One in another repository begins with the name of "
+                "that one.",
             )
 
 

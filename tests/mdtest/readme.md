@@ -46,7 +46,7 @@ broken-path: `docs/install.md` is not there
 13 | Read [the setup](docs/install.md) first.
    |                  ^^^^^^^^^^^^^^^
    |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 mismatched-version: `postgres` is 18.6 here and 18.7 in compose.yaml:3
  --> tests/database.go:1:25
@@ -54,7 +54,7 @@ mismatched-version: `postgres` is 18.6 here and 18.7 in compose.yaml:3
 1 | const image = "postgres:18.6"
   |                         ^^^^
   |
-help: What is tested is not what runs. Move them together.
+help: Only one of them can be what runs. Move them together.
 
 Found 2 errors.
 [1]

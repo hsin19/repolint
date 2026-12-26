@@ -19,12 +19,33 @@ const image = "postgres:18.6"
 const address = "postgres:5432"
 ```
 
-What documents, lock files and generated files say is no choice of a person.
+`docs/setup.md`:
 
-`README.md`:
+````markdown
+```bash
+docker run --publish 5432:5432 postgres:17
+docker run mcr.microsoft.com/dotnet/sdk:10.0
+```
+````
+
+`global.json`:
+
+```json
+{ "sdk": { "version": "11.0.100" } }
+```
+
+What lock files and generated files say is no choice of a person, and records say what was.
+
+`CHANGELOG.md`:
 
 ```markdown
-It started with postgres:16.
+- From postgres:16
+```
+
+`docs/adr/0001-database.md`:
+
+```markdown
+We start with postgres:16, and mcr.microsoft.com/dotnet/sdk:9.0.
 ```
 
 `tools.lock`:
@@ -42,15 +63,31 @@ const image = "postgres:16"
 
 ```console
 $ repolint check --select mismatched-version
+mismatched-version: `postgres` is 17 here and 18.7 in compose.yaml:3
+ --> docs/setup.md:2:41
+  |
+2 | docker run --publish 5432:5432 postgres:17
+  |                                         ^^
+  |
+help: Only one of them can be what runs. Move them together.
+
+mismatched-version: .NET is 10.0 here and 11.0.100 in global.json:1
+ --> docs/setup.md:3:41
+  |
+3 | docker run mcr.microsoft.com/dotnet/sdk:10.0
+  |                                         ^^^^
+  |
+help: Only one of them can be what runs. Move them together.
+
 mismatched-version: `postgres` is 18.6 here and 18.7 in compose.yaml:3
  --> tests/database.go:1:25
   |
 1 | const image = "postgres:18.6"
   |                         ^^^^
   |
-help: What is tested is not what runs. Move them together.
+help: Only one of them can be what runs. Move them together.
 
-Found 1 error.
+Found 3 errors.
 [1]
 ```
 
@@ -72,7 +109,11 @@ FROM python:3.14.2-slim@sha256:0000
 `package.json`:
 
 ```json
-{ "engines": { "node": ">=26" }, "devDependencies": { "@types/node": "^26.9.9" } }
+{
+  "exports": { "node": "./dist/node20.js" },
+  "engines": { "node": ">= v26" },
+  "devDependencies": { "@types/node": "^26.9.9" }
+}
 ```
 
 `.python-version`:

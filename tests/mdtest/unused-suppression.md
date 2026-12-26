@@ -77,6 +77,34 @@ Found 5 errors.
 [1]
 ```
 
+## In a folder of examples
+
+`repolint.toml`:
+
+```toml
+[per-file-ignores]
+# They show what an exception looks like.
+"examples/*" = ["unused-suppression"]
+```
+
+`README.md`:
+
+```markdown
+Nothing to see.
+```
+
+`examples/run.sh`:
+
+```bash
+#!/bin/bash
+# repolint: ignore[broken-path] it is an example
+```
+
+```console
+$ repolint check --select broken-path,unused-suppression
+All checks passed!
+```
+
 ## In a table on one line
 
 It has no line of its own to point to.
@@ -95,7 +123,7 @@ broken-path: `docs/setup.md` is not there
 1 | See [the setup](docs/setup.md).
   |                 ^^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 unused-suppression: `broken-path` finds nothing here
  --> repolint.toml
@@ -141,7 +169,7 @@ Found 2 errors.
 `settings.ini`:
 
 ```ini
-; repolint: ignore[broken-path] it is for later
+; repolint: ignore[ broken-path , ] it is for later
 repolint: ignore[broken-path] is no comment
 ```
 

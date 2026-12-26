@@ -139,6 +139,40 @@ $ repolint check
 All checks passed!
 ```
 
+## Workflows that call each other
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  more:
+    uses: ./.github/workflows/more.yml
+```
+
+`.github/workflows/more.yml`:
+
+```yaml
+on: workflow_call
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+```
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  check:slim: repolint run task lint
+```
+
+```console
+$ repolint check --select ci-only-check,local-only-check --output-format concise
+Taskfile.yml: local-only-check: No pull request runs `lint`
+Found 1 error.
+[1]
+```
+
 ## A folder that has the name of a file, and a file that has the name of a folder
 
 `Taskfile.yml/notes.txt`:

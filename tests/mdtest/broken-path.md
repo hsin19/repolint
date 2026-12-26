@@ -50,7 +50,7 @@ broken-path: `docs/install.md#first` is not there
 1 | Read [the setup](docs/install.md#first), and run `scripts/start.sh` or `services/api/`.
   |                  ^^^^^^^^^^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `scripts/start.sh` is not there
  --> README.md:1:51
@@ -58,7 +58,7 @@ broken-path: `scripts/start.sh` is not there
 1 | Read [the setup](docs/install.md#first), and run `scripts/start.sh` or `services/api/`.
   |                                                   ^^^^^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `services/api/` is not there
  --> README.md:1:73
@@ -66,7 +66,7 @@ broken-path: `services/api/` is not there
 1 | Read [the setup](docs/install.md#first), and run `scripts/start.sh` or `services/api/`.
   |                                                                         ^^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `docs/other.md` is not there
  --> README.md:3:10
@@ -74,7 +74,7 @@ broken-path: `docs/other.md` is not there
 3 | [setup]: docs/other.md
   |          ^^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `docs/picture.png` is not there
  --> README.md:4:11
@@ -82,7 +82,7 @@ broken-path: `docs/picture.png` is not there
 4 | <img src="docs/picture.png" />
   |           ^^^^^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `docs/more.md` is not there
  --> README.md:5:10
@@ -90,7 +90,7 @@ broken-path: `docs/more.md` is not there
 5 | <a href="docs/more.md">more</a>
   |          ^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `scripts/Dockerfile` is not there
  --> docs/build.md:1:2
@@ -98,7 +98,7 @@ broken-path: `scripts/Dockerfile` is not there
 1 | `scripts/Dockerfile` and `services/web/Makefile` build it.
   |  ^^^^^^^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `services/web/Makefile` is not there
  --> docs/build.md:1:27
@@ -106,7 +106,7 @@ broken-path: `services/web/Makefile` is not there
 1 | `scripts/Dockerfile` and `services/web/Makefile` build it.
   |                           ^^^^^^^^^^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `docs/setup.md` is not there
  --> docs/deploy.md:1:13
@@ -114,7 +114,7 @@ broken-path: `docs/setup.md` is not there
 1 | See [setup](docs/setup.md), and [the rest](../services/web/deploy.md).
   |             ^^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 broken-path: `../services/web/deploy.md` is not there
  --> docs/deploy.md:1:44
@@ -122,7 +122,7 @@ broken-path: `../services/web/deploy.md` is not there
 1 | See [setup](docs/setup.md), and [the rest](../services/web/deploy.md).
   |                                            ^^^^^^^^^^^^^^^^^^^^^^^^^
   |
-help: Name the file that took its place, or take it out.
+help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 Found 10 errors.
 [1]
