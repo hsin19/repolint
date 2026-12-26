@@ -134,6 +134,7 @@ A placeholder, a name with a slash or without, a command, and everything in a co
 
 ```bash
 cat docs/nothing.md
+echo "[x](docs/nothing.md)"
 ```
 
 1. In a list:
@@ -154,6 +155,26 @@ cat docs/nothing.md
 ```console
 $ repolint check --select broken-path
 All checks passed!
+```
+
+## A path after a code block
+
+`README.md`:
+
+````markdown
+```bash
+echo
+echo
+```
+
+[x](docs/nothing.md)
+````
+
+```console
+$ repolint check --select broken-path --output-format concise
+README.md:6:5: broken-path: `docs/nothing.md` is not there
+Found 1 error.
+[1]
 ```
 
 ## A file that git ignores

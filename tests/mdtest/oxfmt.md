@@ -71,12 +71,18 @@ oxfmt: [*] Not formatted
 Found 2 errors.
 [*] 1 fixable with `--fix`.
 [1]
+$ repolint check --select oxfmt --fix --output-format concise
+broken.yaml:2:1: oxfmt: Syntax error: expected a node
+Found 2 errors (1 fixed, 1 remaining).
+[1]
+$ cat other.md
+- one
 ```
 
 ## Files that are not for it
 
 A project with `vite.shared.ts` formats its own, a lock file belongs to a program, and `.prettierignore` leaves out
-what a person chose.
+what a person chose. Code is for the tools of its language.
 
 `web/vite.shared.ts`:
 
@@ -94,6 +100,19 @@ export const fmt = {};
 
 ```yaml
 lockfileVersion:    "9.0"
+```
+
+`script.js`:
+
+```js
+const   a = 1
+```
+
+`page.html`:
+
+```html
+<p>Hello
+</p>
 ```
 
 `.prettierignore`:

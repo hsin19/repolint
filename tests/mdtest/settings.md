@@ -80,6 +80,11 @@ Found 1 error.
 <!-- repolint: ignore[broken-path] it comes later -->
 [two](a.md)
 [three](a.md)
+
+- A list:
+  <!-- repolint: ignore[broken-path] it comes later -->
+  [four](a.md)
+  [five](a.md)
 ```
 
 `README.md`:
@@ -92,7 +97,8 @@ Found 1 error.
 $ rm -r docs/index.md docs/old
 $ repolint check --output-format concise --select broken-path,unused-suppression
 docs/setup.md:5:9: broken-path: `a.md` is not there
-Found 1 error.
+docs/setup.md:10:10: broken-path: `a.md` is not there
+Found 2 errors.
 [1]
 ```
 

@@ -27,6 +27,9 @@ updates:
         applies-to: security-updates
         patterns:
           - 'postgres'
+      tools:
+        patterns:
+          - 'eslint*'
       security:
         applies-to: security-updates
         patterns:

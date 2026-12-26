@@ -11,6 +11,7 @@ See [the setup](docs/setup.md).
 `repolint.toml`:
 
 ```toml
+
 [per-file-ignores]
 # They came from elsewhere.
 "docs/*" = ["broken-path"]
@@ -33,25 +34,25 @@ echo "$HOME中文" # repolint: ignore[unbraced-variable, no-such-rule] it is for
 ```console
 $ repolint check --select broken-path,unbraced-variable,unused-suppression
 unused-suppression: `broken-path` finds nothing here
- --> repolint.toml:3:1
+ --> repolint.toml:4:1
   |
-3 | "docs/*" = ["broken-path"]
+4 | "docs/*" = ["broken-path"]
   | ^^^^^^^^
-  |
-help: Remove it.
-
-unused-suppression: `broken-path` finds nothing here
- --> repolint.toml:7:1
-  |
-7 | 'tests/*' = ["broken-path"]
-  | ^^^^^^^^^
   |
 help: Remove it.
 
 unused-suppression: `broken-path` finds nothing here
  --> repolint.toml:8:1
   |
-8 | Makefile = ["broken-path"]
+8 | 'tests/*' = ["broken-path"]
+  | ^^^^^^^^^
+  |
+help: Remove it.
+
+unused-suppression: `broken-path` finds nothing here
+ --> repolint.toml:9:1
+  |
+9 | Makefile = ["broken-path"]
   | ^^^^^^^^
   |
 help: Remove it.
@@ -74,6 +75,25 @@ help: Remove it.
 
 Found 5 errors.
 [1]
+```
+
+## An exception that stays on purpose
+
+`repolint.toml`:
+
+```toml
+[per-file-ignores]
+# Some branches have these.
+"drafts/*" = ["broken-path"]
+# So the one above stays.
+"repolint.toml" = ["unused-suppression"]
+# The setup comes later.
+"README.md" = ["broken-path"]
+```
+
+```console
+$ repolint check --select broken-path,unused-suppression
+All checks passed!
 ```
 
 ## Exceptions of rules that do not run

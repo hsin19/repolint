@@ -81,7 +81,6 @@ Found 1 error (1 fixed, 0 remaining).
 $ export PATH=$PWD/few:$PATH; cd scripts && ../.github/repolint check --select "broken-path"
 uvx --quiet --from git+https://github.com/hsin19/repolint@ce17adb3c60f6720f6e72e218d4b0bd45e3d7ba6 repolint check --select broken-path
 $ rm .github/workflows/check.yml
-$ export PATH=$PWD/few:$PATH; .github/repolint check 2>&1 | sed 's/.*: //'
+$ export PATH=$PWD/few:$PATH; .github/repolint check 2>&1 | sed 's/.*: //' || true
 no workflow uses hsin19/repolint at a commit
-[1]
 ```

@@ -24,6 +24,12 @@
 
 ```
 
+`e2e/checkout.test.ts`:
+
+```ts
+
+```
+
 `e2e/tests/helpers.ts`:
 
 ```ts
@@ -41,6 +47,10 @@
 ```console
 $ repolint check --select misplaced-test
 misplaced-test: Nothing runs this test
+ --> e2e/checkout.test.ts
+help: Vitest runs `*.test.ts` outside of `e2e/`, and Playwright `*.spec.ts` in it. Rename it or move it.
+
+misplaced-test: Nothing runs this test
  --> e2e/tests/cart.test.ts
 help: Vitest runs `*.test.ts` outside of `e2e/`, and Playwright `*.spec.ts` in it. Rename it or move it.
 
@@ -48,7 +58,7 @@ misplaced-test: Nothing runs this test
  --> src/cart.spec.ts
 help: Vitest runs `*.test.ts` outside of `e2e/`, and Playwright `*.spec.ts` in it. Rename it or move it.
 
-Found 2 errors.
+Found 3 errors.
 [1]
 ```
 

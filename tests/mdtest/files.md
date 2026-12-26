@@ -17,7 +17,7 @@
 `added.md`:
 
 ```markdown
-[gone](gone.md)
+[gone](gone.md), [deleted](deleted.md), [a link](link.md)
 ```
 
 `new.md`:
@@ -36,8 +36,9 @@
 $ git add added.md deleted.md && rm deleted.md && ln -s added.md link.md
 $ repolint check --select broken-path --output-format concise
 added.md:1:8: broken-path: `gone.md` is not there
+added.md:1:28: broken-path: `deleted.md` is not there
 new.md:1:8: broken-path: `gone.md` is not there
-Found 2 errors.
+Found 3 errors.
 [1]
 ```
 

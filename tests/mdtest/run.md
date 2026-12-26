@@ -51,10 +51,10 @@ exit 1
 ```
 
 ```console
-$ repolint run bash "meet.sh a b" "meet.sh b a" | sed -E 's/ +[0-9.]+s$/ Ns/' | sort
+$ repolint run bash "meet.sh a b" "meet.sh b a" | sed -E 's/ +[0-9.]+s$/ Ns/' | LC_ALL=C sort
+✓ Passed in Ns
 ✓ meet.sh a b Ns
 ✓ meet.sh b a Ns
-✓ Passed in Ns
 ```
 
 ## What follows a `then` waits
