@@ -6,6 +6,8 @@ import sys
 import traceback
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from itertools import groupby
+from pathlib import Path
 
 from repolint import rules as rules  # Brings the rules in.
 from repolint.diagnostic import FORMATS, Diagnostic
@@ -14,6 +16,11 @@ from repolint.rule import RULES
 from repolint.run import LIMIT, run_checks
 from repolint.settings import Settings, read_settings
 from repolint.suppression import suppress
+
+# Mostly it takes one round of repairs, sometimes two.
+ROUNDS = 10
+# A file with something to repair: its name, what is in it, and the rule that found it.
+type State = tuple[str, bytes, str]
 
 
 def names(text: str) -> list[str]:
@@ -43,6 +50,35 @@ def repair(settings: Settings, found: list[Diagnostic]) -> None:
             each.fix(repo, its, **settings.options.get(name, {}))
 
 
+def repair_all(settings: Settings, found: list[Diagnostic], select: list[str], ignore: list[str]) -> list[Diagnostic]:
+    """Repairs until nothing is left to repair, because what one fix writes can still be wrong for another rule.
+
+    Two rules can also undo each other. Then it ends when everything is as it was before.
+    """
+    rounds: list[set[State]] = []
+    while now := {(each.file, Path(each.file).read_bytes(), each.rule) for each in found if each.fixable}:
+        if now in rounds or len(rounds) == ROUNDS:
+            report_endless(rounds[rounds.index(now) if now in rounds else -2 :])
+            break
+        rounds.append(now)
+        repair(settings, found)
+        settings, found = lint(select, ignore)
+    return found
+
+
+def report_endless(rounds: list[set[State]]) -> None:
+    for file, states in groupby(sorted(set().union(*rounds)), key=lambda state: state[0]):
+        _, contents, rules = zip(*states, strict=True)
+        # A fix that changed nothing is no part of it. What it is for is still reported.
+        if len(set(contents)) > 1:
+            names = " or ".join(f"`{rule}`" for rule in sorted(set(rules)))
+            print(
+                f"repolint: stopped fixing {file}, where each fix makes another one necessary; "
+                f"leave out {names} there, with `per-file-ignores` in `repolint.toml`",
+                file=sys.stderr,
+            )
+
+
 def check(fix: bool, select: list[str], ignore: list[str], output: str) -> int:
     if output not in FORMATS:
         raise Stop(f"there is no output format `{output}`, only {', '.join(FORMATS)}")
@@ -54,13 +90,7 @@ def check(fix: bool, select: list[str], ignore: list[str], output: str) -> int:
     settings, found = lint(select, ignore)
     total = len(found)
     if fix:
-        # What one fix writes can still be wrong for another rule, so go on until nothing changes.
-        while any(each.fixable for each in found):
-            repair(settings, found)
-            before = found
-            settings, found = lint(select, ignore)
-            if found == before:
-                break
+        found = repair_all(settings, found, select, ignore)
         total = max(total, len(found))
 
     text = Repository().text

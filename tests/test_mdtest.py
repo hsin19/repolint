@@ -64,7 +64,10 @@ def commands(block: str) -> list[str]:
 
 def ask(command: str, root: Path, env: dict[str, str]) -> str:
     shell = ("bash", "-o", "pipefail", "-c", command)
-    done = subprocess.run(shell, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False)
+    # With a limit, because a `--fix` that never ends would hold up all the others.
+    done = subprocess.run(
+        shell, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, check=False, timeout=60
+    )
     said = [f"$ {command}", done.stdout.decode().rstrip("\n"), f"[{done.returncode}]" * (done.returncode != 0)]
     return "\n".join(filter(None, said))
 
