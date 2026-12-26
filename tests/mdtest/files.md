@@ -138,3 +138,22 @@ $ printf '\377\376' >logo.png && printf '#!/bin/bash\n\377\n' >run
 $ repolint check
 All checks passed!
 ```
+
+## A folder that has the name of a file, and a file that has the name of a folder
+
+`Taskfile.yml/notes.txt`:
+
+```text
+repolint run task lint
+```
+
+`docs`:
+
+```text
+See adr/README.md.
+```
+
+```console
+$ repolint check
+All checks passed!
+```

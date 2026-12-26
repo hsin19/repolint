@@ -77,6 +77,34 @@ Found 5 errors.
 [1]
 ```
 
+## In a table on one line
+
+It has no line of its own to point to.
+
+`repolint.toml`:
+
+```toml
+per-file-ignores = { "docs/*" = ["broken-path"] } # They come later.
+```
+
+```console
+$ repolint check --select broken-path,unused-suppression
+broken-path: `docs/setup.md` is not there
+ --> README.md:1:17
+  |
+1 | See [the setup](docs/setup.md).
+  |                 ^^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
+unused-suppression: `broken-path` finds nothing here
+ --> repolint.toml
+help: Remove it.
+
+Found 2 errors.
+[1]
+```
+
 ## In any comment
 
 `run.sh`:

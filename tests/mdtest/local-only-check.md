@@ -93,6 +93,43 @@ Found 1 error.
 [1]
 ```
 
+## A workflow that only sets repolint up
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  check:slim:
+    - repolint run task lint repo
+  repo: .github/repolint check
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - uses: someone/repolint@v1
+        with:
+          args: ''
+      - run: task lint
+```
+
+```console
+$ repolint check --select local-only-check --output-format concise
+Taskfile.yml:4:3: local-only-check: No pull request runs `repo`
+Found 1 error.
+[1]
+$ sed -i.bak 's/task lint/task check:slim/' .github/workflows/check.yml
+$ repolint check --select local-only-check
+All checks passed!
+$ sed -i.bak "s/task check:slim/task lint/; s/args: ''/args: check --ignore oxfmt/" .github/workflows/check.yml
+$ repolint check --select local-only-check
+All checks passed!
+```
+
 ## All of them at once
 
 `package.json`:

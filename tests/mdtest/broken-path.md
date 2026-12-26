@@ -27,6 +27,7 @@ Read [the setup](docs/install.md#first), and run `scripts/start.sh` or `services
 
 [setup]: docs/other.md
 <img src="docs/picture.png" />
+<a href="docs/more.md">more</a>
 ```
 
 `docs/deploy.md`:
@@ -83,6 +84,14 @@ broken-path: `docs/picture.png` is not there
   |
 help: Name the file that took its place, or take it out.
 
+broken-path: `docs/more.md` is not there
+ --> README.md:5:10
+  |
+5 | <a href="docs/more.md">more</a>
+  |          ^^^^^^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
 broken-path: `scripts/Dockerfile` is not there
  --> docs/build.md:1:2
   |
@@ -115,7 +124,7 @@ broken-path: `../services/web/deploy.md` is not there
   |
 help: Name the file that took its place, or take it out.
 
-Found 9 errors.
+Found 10 errors.
 [1]
 ```
 

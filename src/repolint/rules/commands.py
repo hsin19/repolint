@@ -97,7 +97,8 @@ class Checks:
 
     def look(self, step: dict[Any, Any]) -> Iterator[str]:
         """Notes what a step of CI runs, and gives back what `check` does not have."""
-        if "/repolint@" in text_of(step.get("uses")):
+        # With `args: ''` the action only sets repolint up.
+        if "/repolint@" in text_of(step.get("uses")) and mapping(step.get("with")).get("args") != "":
             self.ran |= {name for name, lines in self.commands.items() if "repolint check" in " ".join(lines)}
         runner = re.escape(self.runner)
         for name in re.findall(rf"^\s*{runner} ([\w:.-]+)", text_of(step.get("run")), re.MULTILINE):

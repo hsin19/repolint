@@ -10,6 +10,7 @@ from repolint.repository import Repository
 from repolint.rule import rule
 
 NUMBER = r"(\d+(?:\.\d+)*)"
+DOCKERFILE = r"Dockerfile[^/]*$"
 FROM = r"^FROM (?:--platform=\S+ )?(?:\S+/)?"
 MAJOR = r"(\d+)"
 # Four digits after a name are a port: postgres:5432.
@@ -18,27 +19,28 @@ TAG = r"(\d{1,3}(?:\.\d+)*)\b"
 PLACES = {
     "Node.js": [
         (r"(^|/)\.(node-version|nvmrc)$", rf"^v?{NUMBER}"),
-        (r"(^|/)[^/]*Dockerfile[^/]*$", rf"{FROM}node:{NUMBER}"),
+        (DOCKERFILE, rf"{FROM}node:{NUMBER}"),
         # The oldest that works, and types that have no release for each of Node's: only the major has to agree.
         (r"(^|/)package\.json$", rf'^\s*"node": "\D*{MAJOR}'),
-        (r"(^|/)(package\.json|pnpm-workspace\.yaml)$", rf"^\s*['\"]?@types/node['\"]?: ['\"]?[\^~]?{MAJOR}"),
+        (r"(^|/)(package\.json|pnpm-workspace\.yaml)$", rf"^\s*['\"]@types/node['\"]: ['\"]?[\^~]?{MAJOR}"),
     ],
     "Python": [
         (r"(^|/)\.python-version$", rf"^{NUMBER}"),
-        (r"(^|/)[^/]*Dockerfile[^/]*$", rf"{FROM}python:{NUMBER}"),
+        (DOCKERFILE, rf"{FROM}python:{NUMBER}"),
     ],
     ".NET": [
         (r"(^|/)global\.json$", rf'^\s*"version": "{NUMBER}'),
         (r"\.(props|csproj)$", rf"<TargetFramework>net{NUMBER}"),
-        (r"\.ya?ml$|(^|/)[^/]*Dockerfile[^/]*$", rf"\bdotnet/\S*?:{NUMBER}"),
+        (rf"\.ya?ml$|{DOCKERFILE}", rf"\bdotnet/\S*?:{NUMBER}"),
     ],
     "Go": [
         (r"(^|/)go\.mod$", rf"^go {NUMBER}"),
-        (r"(^|/)[^/]*Dockerfile[^/]*$", rf"{FROM}golang:{NUMBER}"),
+        (DOCKERFILE, rf"{FROM}golang:{NUMBER}"),
     ],
 }
 IMAGE = re.compile(r"^\s*(?:- )?(?:image:|FROM(?: --platform=\S+)?) ['\"]?([a-z][\w./-]*):\d", re.MULTILINE)
-COVERED = ("node", "python", "golang")
+# The images of the languages above.
+COVERED = re.compile(r"(^|/)(node|python|golang|dotnet/[^/]+)$")
 
 
 class Pin(NamedTuple):
@@ -80,12 +82,10 @@ def mismatched_version(repo: Repository) -> Iterator[Diagnostic]:
     """
     everywhere = {name: [pin for where in places for pin in pins(repo, *where)] for name, places in PLACES.items()}
     images = {
-        found[1]
-        for file in repo.matching(r"(^|/)[^/]*(Dockerfile|compose)[^/]*$")
-        for found in IMAGE.finditer(repo.text(file))
+        found[1] for file in repo.matching(r"(Dockerfile|compose)[^/]*$") for found in IMAGE.finditer(repo.text(file))
     }
     for image in sorted(images):
-        if image.rpartition("/")[2] not in COVERED:
+        if not COVERED.search(image):
             everywhere[f"`{image}`"] = list(pins(repo, r"(?<!\.md)$", rf"(?:^|[\s'\"=]){re.escape(image)}:{TAG}"))
     for name, found in everywhere.items():
         for pin in found:

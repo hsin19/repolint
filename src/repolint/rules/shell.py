@@ -15,7 +15,7 @@ from repolint.rule import rule
 SHELLCHECK = ("shellcheck", "--format=json1", "--external-sources", "--source-path=SCRIPTDIR")
 SHFMT = ("shfmt", "--indent=4", "--case-indent", "--binary-next-line")
 SHEBANG = re.compile(r"#!.*(?:/|env )(?:ba)?sh\s")
-UNBRACED = re.compile(r"(?:^|[^\\])(\$[A-Za-z_][A-Za-z0-9_]*)[^\x00-\x7f]", re.MULTILINE)
+UNBRACED = re.compile(r"(?<!\\)\$[A-Za-z_][A-Za-z0-9_]*(?=[^\x00-\x7f])")
 
 
 def scripts(repo: Repository) -> list[str]:
@@ -117,9 +117,9 @@ def unbraced_variable(repo: Repository) -> Iterator[Diagnostic]:
         text = repo.text(file)
         lines = text.split("\n")
         for found in UNBRACED.finditer(text):
-            line, column = place(text, found.start(1))
+            line, column = place(text, found.start())
             if not lines[line - 1].lstrip().startswith("#"):
-                name = found[1]
+                name = found[0]
                 yield Diagnostic(
                     f"`{name}` is followed by a character that is not ASCII",
                     file,

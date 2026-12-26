@@ -34,6 +34,7 @@ jobs:
   check:
     steps:
       - run: pnpm run install
+      - run: pnpm run setup
       - run: pnpm run lint
       - run: pnpm run test:ci
       - run: pnpm run types:ci
@@ -56,17 +57,17 @@ jobs:
 ```console
 $ repolint check --select ci-only-check
 ci-only-check: `check` does not run `types:ci`, and CI does
- --> .github/workflows/check.yml:8:14
+ --> .github/workflows/check.yml:9:14
   |
-8 |       - run: pnpm run types:ci
+9 |       - run: pnpm run types:ci
   |              ^^^^^^^^^^^^^^^^^
   |
 help: What passed on a laptop fails here. Add it to `check:slim` in package.json, or to `check` when it is an end-to-end test.
 
 ci-only-check: `check` does not run `spelling`, and CI does
-  --> .github/workflows/check.yml:11:11
+  --> .github/workflows/check.yml:12:11
    |
-11 |           pnpm run spelling
+12 |           pnpm run spelling
    |           ^^^^^^^^^^^^^^^^^
    |
 help: What passed on a laptop fails here. Add it to `check:slim` in package.json, or to `check` when it is an end-to-end test.

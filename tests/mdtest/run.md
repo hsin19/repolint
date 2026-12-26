@@ -104,6 +104,7 @@ sleep "$1"
 
 ```bash
 #!/bin/bash
+[ "$*" = -g ] || exit 1
 echo " sleep 1"
 echo " lowpowermode ${LOW:-0}"
 ```

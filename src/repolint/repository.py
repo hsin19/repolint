@@ -41,7 +41,7 @@ class Repository:
 
     def __init__(self) -> None:
         listing = run("git", "ls-files", "--cached", "--others", "--exclude-standard", "-z").stdout.split("\0")
-        present = [name for name in listing if name and os.path.lexists(name)]
+        present = [name for name in listing if os.path.lexists(name)]
         self.files = sorted({name for name in present if os.path.isfile(name) and not os.path.islink(name)})
         # Files, links, and the folders they are in.
         self.paths = {str(path) for name in present for path in (name, *PurePosixPath(name).parents)}
@@ -51,16 +51,16 @@ class Repository:
     def _text(self, file: str) -> str:
         """What is in a file; nothing when it is not there or not text."""
         try:
-            return Path(file).read_text(encoding="utf-8")
-        except (FileNotFoundError, NotADirectoryError, IsADirectoryError, UnicodeDecodeError):
+            return Path(file).read_text(encoding="utf-8") if os.path.isfile(file) else ""
+        except UnicodeDecodeError:
             return ""
 
     def _yaml(self, file: str) -> Any:
         """What a YAML or JSON file says; nothing when it is broken, which is for the tool that owns it to report."""
         try:
-            return parse_yaml(self.text(file)) or {}
+            return parse_yaml(self.text(file))
         except yaml.YAMLError:
-            return {}
+            return None
 
     def matching(self, pattern: str) -> list[str]:
         return [file for file in self.files if re.search(pattern, file)]
