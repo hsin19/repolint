@@ -1,11 +1,12 @@
 """What the repositories that extend the same standard have in common: whole files, and settings among their own."""
 
 import json
+import os
 import re
 import shutil
 import tomllib
 from collections.abc import Iterator
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any
 
 from repolint.diagnostic import Diagnostic
@@ -33,14 +34,18 @@ def tsconfig(text: str) -> dict[str, Any]:
         return {}
 
 
-def compiler_options(repo: Repository, file: PurePosixPath) -> dict[str, Any]:
+def compiler_options(repo: Repository, file: str, above: tuple[str, ...] = ()) -> dict[str, Any]:
     """What a tsconfig sets itself and through the files it extends, but not what a package brings."""
-    config = tsconfig(repo.text(str(file)))
+    if file in above:
+        # One that extends itself is for the compiler to report.
+        return {}
+    config = tsconfig(repo.text(file))
     extended = config.get("extends")
     options: dict[str, Any] = {}
     for name in map(str, extended if isinstance(extended, list) else [extended]):
         if name.startswith("."):
-            options |= compiler_options(repo, file.parent / (name if name.endswith(".json") else f"{name}.json"))
+            base = os.path.join(os.path.dirname(file), name if name.endswith(".json") else f"{name}.json")
+            options |= compiler_options(repo, os.path.normpath(base), (*above, file))
     return options | mapping(config.get("compilerOptions"))
 
 
@@ -122,5 +127,5 @@ def drifted_setting(repo: Repository, required: Path) -> Iterator[Diagnostic]:
     options = mapping(tsconfig(repo.text(str(typescript))).get("compilerOptions"))
     for file in repo.matching(r"(^|/)tsconfig[^/]*\.json$"):
         if "compilerOptions" in tsconfig(repo.text(file)):
-            for difference in differences(options, compiler_options(repo, PurePosixPath(file))):
+            for difference in differences(options, compiler_options(repo, file)):
                 yield Diagnostic(difference, file, help=f"To change it for all of them, change {shown(typescript)}.")

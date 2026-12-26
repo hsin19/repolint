@@ -137,6 +137,12 @@ Found 1 error.
   <!-- repolint: ignore[broken-path] it comes later -->
   [four](a.md)
   [five](a.md)
+
+<!-- repolint: ignore[broken-path] it comes later -->
+
+[six](a.md)
+
+[seven](a.md)
 ```
 
 `README.md`:
@@ -150,7 +156,8 @@ $ rm -r docs/index.md docs/old
 $ repolint check --output-format concise --select broken-path,unused-suppression
 docs/setup.md:5:9: broken-path: `a.md` is not there
 docs/setup.md:10:10: broken-path: `a.md` is not there
-Found 2 errors.
+docs/setup.md:16:9: broken-path: `a.md` is not there
+Found 3 errors.
 [1]
 ```
 
@@ -164,6 +171,8 @@ It works in a file whose name has brackets.
 <!-- repolint: file-ignore[broken-path] a draft -->
 
 [one](a.md) [two](b.md)
+
+[three](c.md)
 ```
 
 ```console

@@ -38,20 +38,26 @@ class Suppression:
         )
 
 
+def lines_with_comments(repo: Repository, file: str) -> list[str]:
+    """The lines of a file; of a document without the code, which can show what a comment looks like."""
+    if not file.endswith(".md"):
+        return repo.text(file).split("\n")
+    return [CODE.sub(lambda code: " " * len(code[0]), line) for line in prose(repo.text(file))]
+
+
 def comments(repo: Repository) -> Iterator[Suppression]:
     for file in repo.written:
         text = repo.text(file)
         if "repolint: " not in text:
             continue
-        # A document can show what such a comment looks like.
-        lines = prose(text) if file.endswith(".md") else text.split("\n")
-        for number, line in enumerate(lines, 1):
-            if file.endswith(".md"):
-                line = CODE.sub(lambda code: " " * len(code[0]), line)
+        for number, line in enumerate(lines_with_comments(repo, file), 1):
             for found in COMMENT.finditer(line):
                 rules = [name.strip() for name in found[3].split(",") if name.strip()]
-                # Alone on its line, a comment is about the next one.
-                target = None if found[2] else number + (not line[: found.start()].strip())
+                target = None if found[2] else number
+                if target and not line[: found.start()].strip():
+                    # Alone on its line, a comment is about the next one. In a document an empty one is in between.
+                    below = enumerate(text.split("\n")[number:], number + 1)
+                    target = next((each for each, said in below if said.strip()), number)
                 column, width = found.start(1) + 1, len(found[1])
                 yield Suppression(file, number, column, width, rules, escape(file), target)
 

@@ -200,6 +200,54 @@ Found 14 errors.
 [1]
 ```
 
+## Some that extend each other
+
+The compiler reports that. What they say still counts.
+
+`web/tsconfig.json`:
+
+```json
+{ "extends": "./tsconfig.worker.json", "compilerOptions": { "strict": true } }
+```
+
+`web/tsconfig.worker.json`:
+
+```json
+{ "extends": "./tsconfig.json", "compilerOptions": { "erasableSyntaxOnly": true } }
+```
+
+`apps/one/tsconfig.json`:
+
+```json
+{ "extends": "../two/tsconfig.json", "compilerOptions": { "strict": true } }
+```
+
+`apps/two/tsconfig.json`:
+
+```json
+{ "extends": "../three/tsconfig.json", "compilerOptions": { "erasableSyntaxOnly": true } }
+```
+
+`apps/three/tsconfig.json`:
+
+```json
+{ "extends": "../one/tsconfig.json", "compilerOptions": { "verbatimModuleSyntax": true } }
+```
+
+```console
+$ rm shared/pyproject.toml
+$ repolint check --select drifted-setting --output-format concise
+apps/one/tsconfig.json: drifted-setting: `noUncheckedIndexedAccess` has to be true
+apps/three/tsconfig.json: drifted-setting: `noUncheckedIndexedAccess` has to be true
+apps/two/tsconfig.json: drifted-setting: `noUncheckedIndexedAccess` has to be true
+web/tsconfig.json: drifted-setting: `noUncheckedIndexedAccess` has to be true
+web/tsconfig.json: drifted-setting: `verbatimModuleSyntax` has to be true
+web/tsconfig.worker.json: drifted-setting: `noUncheckedIndexedAccess` has to be true
+web/tsconfig.worker.json: drifted-setting: `verbatimModuleSyntax` has to be true
+Found 7 errors.
+[1]
+```
+
 ## A folder that has settings for one tool only
 
 ```console
