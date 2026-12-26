@@ -107,8 +107,6 @@ All checks passed!
 
 ## In a table on one line
 
-It has no line of its own to point to.
-
 `repolint.toml`:
 
 ```toml
@@ -133,6 +131,48 @@ unused-suppression: `broken-path` finds nothing here
   |
 help: Remove it.
 
+Found 2 errors.
+[1]
+```
+
+## A pattern that is in other places too
+
+`repolint.toml`:
+
+```toml
+extend-select = ["missing-command"]
+# Until May this had "docs/*" = and check = as well.
+
+[missing-command.commands]
+check = ""
+
+[per-file-ignores]
+# They come later. Those with "tests/*" = do too.
+"docs/*" = ["broken-path"]
+# See above.
+"tests/*" = ["broken-path"]
+# It is a draft.
+check = ["broken-path"]
+```
+
+```console
+$ repolint check --select broken-path,unused-suppression --output-format concise
+README.md:1:17: broken-path: `docs/setup.md` is not there
+repolint.toml:9:1: unused-suppression: `broken-path` finds nothing here
+repolint.toml:11:1: unused-suppression: `broken-path` finds nothing here
+repolint.toml:13:1: unused-suppression: `broken-path` finds nothing here
+Found 4 errors.
+[1]
+$ echo 'per-file-ignores . "docs/*" = ["broken-path"] # They come later.' >repolint.toml
+$ repolint check --select broken-path,unused-suppression --output-format concise
+README.md:1:17: broken-path: `docs/setup.md` is not there
+repolint.toml:1:20: unused-suppression: `broken-path` finds nothing here
+Found 2 errors.
+[1]
+$ echo 'per-file-ignores = { "docs\u002f*" = ["broken-path"] } # They come later.' >repolint.toml
+$ repolint check --select broken-path,unused-suppression --output-format concise
+README.md:1:17: broken-path: `docs/setup.md` is not there
+repolint.toml: unused-suppression: `broken-path` finds nothing here
 Found 2 errors.
 [1]
 ```

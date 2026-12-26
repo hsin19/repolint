@@ -168,6 +168,7 @@ out what a person chose. Code is for the tools of its language.
 
 ```ts
 export default defineConfig({
+    // As the editor has it.
     fmt: { tabWidth: 4 },
 });
 ```
@@ -221,6 +222,15 @@ other/data.json: oxfmt: [*] Not formatted
 Found 1 error.
 [*] 1 fixable with `--fix`.
 [1]
+$ echo 'export default { plugins: [fmt()], test: {} };' >other/vite.config.ts && repolint check --select oxfmt --output-format concise
+other/data.json: oxfmt: [*] Not formatted
+Found 1 error.
+[*] 1 fixable with `--fix`.
+[1]
+$ echo 'export default defineConfig({ lint, fmt });' >other/vite.config.ts && repolint check --select oxfmt
+All checks passed!
+$ echo 'export default defineConfig({ "fmt": {}, lint });' >other/vite.config.ts && repolint check --select oxfmt
+All checks passed!
 $ touch .prettierrc && repolint check --select oxfmt
 All checks passed!
 $ rm .prettierrc && cp package/package.json . && repolint check --select oxfmt

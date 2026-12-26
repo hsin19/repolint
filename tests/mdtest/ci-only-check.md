@@ -65,10 +65,10 @@ ci-only-check: `check` does not run `types:ci`, and CI does
 help: What passed on a laptop fails here. Add it to `check` in package.json, or to a command that it calls.
 
 ci-only-check: `check` does not run `spelling`, and CI does
-  --> .github/workflows/check.yml:12:11
+  --> .github/workflows/check.yml:12:16
    |
 12 |           CI=1 pnpm run --silent spelling # of the documents
-   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |                ^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
 help: What passed on a laptop fails here. Add it to `check` in package.json, or to a command that it calls.
 
@@ -181,7 +181,7 @@ jobs:
 ```console
 $ repolint check --select ci-only-check --output-format concise
 .github/workflows/check.yml:6:14: ci-only-check: `check` does not run `types`, and CI does
-.github/workflows/check.yml:7:14: ci-only-check: `check` does not run `backend`, and CI does
+.github/workflows/check.yml:10:13: ci-only-check: `check` does not run `backend`, and CI does
 Found 2 errors.
 [1]
 ```
@@ -203,14 +203,80 @@ jobs:
 ```console
 $ repolint check --select ci-only-check
 ci-only-check: `check` does not run `folded`, and CI does
- --> .github/workflows/check.yml:5:14
+ --> .github/workflows/check.yml:7:11
   |
-5 |       - run: >-
-  |              ^
+7 |           folded
+  |           ^^^^^^
   |
 help: What passed on a laptop fails here. Add it to `check` in Taskfile.yml, or to a command that it calls.
 
 Found 1 error.
+[1]
+```
+
+### Names that are something else
+
+What `echo` prints is no call, nor is the value of an option, or a task of another Taskfile. A `repolint run` that lacks
+something runs nothing.
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - run: echo running task image
+      - run: if true; then echo task image; fi
+      - run: task -o group -C 4 -I 1s test
+      - run: task --output group --output-group-begin a --output-group-end b --concurrency 4 --interval=1s test
+      - run: task --interval 1s --timeout 1s --expiry 1h --sort none --temp-dir a --trusted-hosts b test
+      - run: task --remote-cache-dir a --cacert b --cert c --cert-key d test
+      - run: task --dir image image && task -d other image && task -g image && task --global image
+      - run: task --taskfile=other/Taskfile.yml image && task -t other.yml image
+      - run: task -t Taskfile.yml types
+      - run: task --taskfile Taskfile.yml --dir other size
+      - run: repolint run --warn-after 60
+      - run: repolint run --warn-after && repolint run task
+      - run: repolint run --warn-after=60 task lint docs
+      - run: repolint run task --warn-after 60 sweep
+```
+
+```console
+$ repolint check --select ci-only-check --output-format concise
+.github/workflows/check.yml:13:14: ci-only-check: `check` does not run `types`, and CI does
+.github/workflows/check.yml:14:14: ci-only-check: `check` does not run `size`, and CI does
+.github/workflows/check.yml:17:14: ci-only-check: `check` does not run `docs`, and CI does
+.github/workflows/check.yml:18:14: ci-only-check: `check` does not run `sweep`, and CI does
+Found 4 errors.
+[1]
+```
+
+### In the right step
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - run: |
+          echo "types come first"
+          BASE="a b" task types
+
+      - run: BASE=a b types
+      - run: >-
+          BASE="a b" task
+          docs
+      - run: task docs
+```
+
+```console
+$ repolint check --select ci-only-check --output-format concise
+.github/workflows/check.yml:7:22: ci-only-check: `check` does not run `types`, and CI does
+.github/workflows/check.yml:12:11: ci-only-check: `check` does not run `docs`, and CI does
+Found 2 errors.
 [1]
 ```
 

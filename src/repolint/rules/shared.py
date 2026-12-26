@@ -12,7 +12,7 @@ from typing import Any
 from repolint.diagnostic import Diagnostic
 from repolint.parse import mapping, sequence
 from repolint.repository import Repository
-from repolint.rule import optional_rule
+from repolint.rule import Folder, optional_rule
 from repolint.settings import shown
 
 # A string, or a comment outside of one.
@@ -49,7 +49,7 @@ def compiler_options(repo: Repository, file: str, above: tuple[str, ...] = ()) -
     return options | mapping(config.get("compilerOptions"))
 
 
-def copies(repo: Repository, originals: Path) -> dict[str, Path]:
+def copies(repo: Repository, originals: Folder) -> dict[str, Path]:
     """The files that have an original: one in the same place, or at the top of the folder for that name anywhere."""
     there = {path.relative_to(originals).as_posix(): path for path in originals.rglob("*") if path.is_file()}
     return {
@@ -71,7 +71,7 @@ def differences(required: dict[str, Any], actual: dict[str, Any], path: str = ""
 
 
 @optional_rule
-def drifted_file(repo: Repository, originals: Path) -> Iterator[Diagnostic]:
+def drifted_file(repo: Repository, originals: Folder) -> Iterator[Diagnostic]:
     """
     ## What it does
     Checks that a file which several repositories share is the same as its original.
@@ -96,7 +96,7 @@ def drifted_file(repo: Repository, originals: Path) -> Iterator[Diagnostic]:
 
 
 @drifted_file.fixed_by
-def copy_files(repo: Repository, found: list[Diagnostic], originals: Path) -> None:
+def copy_files(repo: Repository, found: list[Diagnostic], originals: Folder) -> None:
     there = copies(repo, originals)
     for each in found:
         shutil.copyfile(there[each.file], each.file)
@@ -105,7 +105,7 @@ def copy_files(repo: Repository, found: list[Diagnostic], originals: Path) -> No
 
 
 @optional_rule
-def drifted_setting(repo: Repository, required: Path) -> Iterator[Diagnostic]:
+def drifted_setting(repo: Repository, required: Folder) -> Iterator[Diagnostic]:
     """
     ## What it does
     Checks that ruff, mypy and the TypeScript compiler have the settings that several repositories agreed on. A

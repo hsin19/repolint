@@ -94,6 +94,11 @@ shared.js: drifted-file: [*] Not the same as the original
 Found 1 error.
 [*] 1 fixable with `--fix`.
 [1]
+$ printf '[drifted-file]\noriginals = "~/standard/copied"\n' >repolint.toml && HOME=$PWD/home repolint check --select drifted-file --output-format concise
+shared.js: drifted-file: [*] Not the same as the original
+Found 1 error.
+[*] 1 fixable with `--fix`.
+[1]
 $ echo "extend = \"$PWD/home/standard\"" >repolint.toml && repolint check --select drifted-file --output-format concise
 shared.js: drifted-file: [*] Not the same as the original
 Found 1 error.
@@ -227,6 +232,6 @@ repolint: standard/repolint.toml: select: there is no rule `all`; `repolint rule
 [2]
 $ printf '[drifted-file]\noriginals = "nothing"' > standard/repolint.toml
 $ repolint check
-repolint: standard/repolint.toml: [drifted-file] originals: there is no standard/nothing
+repolint: standard/repolint.toml: [drifted-file] originals: there is no folder standard/nothing
 [2]
 ```

@@ -240,7 +240,15 @@ repolint: repolint.toml: [oxfmt] config has to be a path
 [2]
 $ echo 'oxfmt = { config = "nothing.json" }' > repolint.toml
 $ repolint check
-repolint: repolint.toml: [oxfmt] config: there is no nothing.json
+repolint: repolint.toml: [oxfmt] config: there is no file nothing.json
+[2]
+$ echo 'oxfmt = { config = "docs" }' > repolint.toml
+$ repolint check
+repolint: repolint.toml: [oxfmt] config: there is no file docs
+[2]
+$ echo 'drifted-file = { originals = "README.md" }' > repolint.toml
+$ repolint check
+repolint: repolint.toml: [drifted-file] originals: there is no folder README.md
 [2]
 $ echo 'shfmt = { args = "--indent=4" }' > repolint.toml
 $ repolint check
@@ -264,6 +272,14 @@ repolint: repolint.toml: [ci-only-check] command has to be a string
 [2]
 $ echo 'extend-select = ["missing-command", "drifted-file"]' > repolint.toml
 $ repolint check
+repolint: drifted-file needs `originals`, under [drifted-file] in repolint.toml
+[2]
+$ mkdir .github && mv repolint.toml .github
+$ repolint check
+repolint: drifted-file needs `originals`, under [drifted-file] in .github/repolint.toml
+[2]
+$ rm .github/repolint.toml
+$ repolint check --select drifted-file
 repolint: drifted-file needs `originals`, under [drifted-file] in repolint.toml
 [2]
 ```

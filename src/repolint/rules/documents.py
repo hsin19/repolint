@@ -55,7 +55,7 @@ def oxfmt(repo: Repository, config: Path | None = None) -> Iterator[Diagnostic]:
     projects += [
         Path(file).parent
         for file in repo.matching(r"(^|/)vite\.config\.[cm]?[jt]s$")
-        if re.search(r"^\s*fmt\b", repo.text(file), re.MULTILINE)
+        if re.search(r"""(?:^|[{,])\s*["']?fmt["']?\s*[:,}]""", repo.text(file), re.MULTILINE)
     ]
     projects += [
         Path(file).parent for file in repo.matching(r"(^|/)package\.json$") if "prettier" in mapping(repo.yaml(file))

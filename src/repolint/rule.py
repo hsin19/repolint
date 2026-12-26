@@ -5,9 +5,12 @@ What repolint.toml can tell it are its parameters after the first. One without a
 
 import inspect
 from collections.abc import Callable, Iterable
+from pathlib import Path
 
 from repolint.diagnostic import Diagnostic
 
+# For an option that takes a folder. A `Path` is one of a file.
+type Folder = Path
 type Check = Callable[..., Iterable[Diagnostic]]
 type Fix = Callable[..., None]
 

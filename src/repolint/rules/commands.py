@@ -5,7 +5,7 @@ import shlex
 from collections.abc import Iterable, Iterator
 from contextlib import suppress
 from dataclasses import dataclass
-from itertools import chain, groupby, takewhile
+from itertools import chain, groupby, pairwise, takewhile
 from pathlib import PurePosixPath
 from typing import Any
 
@@ -21,6 +21,13 @@ NAME = re.compile(r"\w[\w:.-]*")
 END = re.compile(r"[&|;<>()]+")
 # What a workflow does before it can check anything.
 SETUP = re.compile(r"(^|:)(install|setup)$")
+# The options of `repolint run` and of `task` that have a value.
+VALUED = re.compile(
+    r"--warn-after|-[CIdot]|--(concurrency|interval|dir|output(-group-(begin|end))?|taskfile|sort|temp-dir|timeout|"
+    r"expiry|trusted-hosts|remote-cache-dir|cacert|cert(-key)?)"
+)
+# With one of these, `task` reads another Taskfile.
+ELSEWHERE = re.compile(r"(-d|--dir|-g|--global|-t|--taskfile)(=|$)")
 
 
 def read_commands(repo: Repository, file: str) -> dict[Any, list[str]]:
@@ -62,6 +69,13 @@ def split(shell: str) -> Iterator[list[str]]:
             yield from [list(words) for end, words in groupby(lexer, lambda word: bool(END.fullmatch(word))) if not end]
 
 
+def arguments(words: Iterable[str]) -> list[str]:
+    """The words after a command that are neither an option nor the value of one."""
+    return [
+        word for before, word in pairwise(["", *words]) if not VALUED.fullmatch(before) and not word.startswith("-")
+    ]
+
+
 @dataclass(frozen=True)
 class Call:
     """Where a workflow calls a command."""
@@ -89,9 +103,7 @@ class Checks:
                     self.ran |= {name for name, lines in self.commands.items() if "repolint check" in " ".join(lines)}
                 run = text_of(step.get("run"))
                 self.in_ci += [
-                    self.place(repo, workflow, run, words[0], name)
-                    for words in split(run)
-                    for name in self.calls(words)
+                    self.place(repo, workflow, run, name) for words in split(run) for name in self.calls(words)
                 ]
         self.ran |= self.work(call.name for call in self.in_ci)
 
@@ -100,13 +112,18 @@ class Checks:
         words = [word for word in words if word not in ("-s", "--silent")]
         for number, word in enumerate(words, 1):
             match PurePosixPath(word).name, words[number:]:
-                case "repolint", ["run", *listed] if listed:
-                    runner, *checks = listed[2:] if listed[0] == "--warn-after" else listed
+                case "echo", _:
+                    return []
+                case "repolint", ["run", *told]:
+                    runner, *checks = arguments(told) or [""]
                     called = [self.calls([*runner.split(), *each.split()]) for each in checks if each != "then"]
                     return list(chain.from_iterable(called))
                 # One call can be for several, and after `--` comes what is for them.
-                case "task", names if self.file == "Taskfile.yml":
-                    return list(filter(NAME.fullmatch, takewhile(lambda each: each != "--", names)))
+                case "task", told if self.file == "Taskfile.yml":
+                    told = list(takewhile(lambda each: each != "--", told))
+                    if any(map(ELSEWHERE.match, told)) and self.file not in told:
+                        return []
+                    return list(filter(NAME.fullmatch, arguments(told)))
                 case "npm" | "pnpm" | "yarn" | "bun", ["run", name, *_] if self.file == "package.json":
                     return list(filter(NAME.fullmatch, [name]))
                 case "npm" | "pnpm" | "yarn" | "bun", [name, *_] if (
@@ -130,11 +147,14 @@ class Checks:
             todo += chain.from_iterable(called)
         return found
 
-    def place(self, repo: Repository, file: str, run: Text, first: str, name: str) -> Call:
-        call = re.compile(rf"{re.escape(first)}\b.*?(?<![\w:.-]){re.escape(name)}(?![\w:.-])")
-        for number, line in enumerate(repo.text(file).split("\n")[run.line - 1 :], run.line):
-            if found := call.search(line):
-                return Call(name, file, number, found.start() + 1, len(found[0]))
+    def place(self, repo: Repository, file: str, run: Text, name: str) -> Call:
+        lines = list(enumerate(repo.text(file).split("\n")[run.line - 1 : run.end], run.line))
+        called = rf"(?<![\w:.-]){re.escape(name)}(?![\w:.-])"
+        # The second for a call over two lines.
+        for wanted in (rf"\b(?:repolint|task|npm|pnpm|yarn|bun)\b[^&|;]*?{called}", called):
+            for number, line in lines:
+                if found := re.search(wanted, line):
+                    return Call(name, file, number, found.start() + 1, len(found[0]))
         return Call(name, file, run.line, run.column, 1)
 
 

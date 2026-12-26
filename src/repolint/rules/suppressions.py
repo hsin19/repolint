@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from repolint.diagnostic import Diagnostic
 from repolint.repository import Repository
 from repolint.rule import rule
-from repolint.settings import own_file
+from repolint.settings import STRING, own_file
 from repolint.suppression import lines_with_comments
 
 NAMES = r"[\w@/-]+(?:, ?[\w@/-]+)*"
@@ -28,9 +28,7 @@ SUPPRESSION = re.compile(
 )
 # A comment that says something, or the end of a longer one. Not the first line of a script.
 COMMENT = re.compile(r"\s*(?:(?:#(?!!)|//|/\*|<!--|\*|--|;).*\w{2}|(?:\*/|-->)$)")
-# In TOML, where a `#` or a `]` can be part of one.
-STRING = re.compile(r""""(?:\\.|[^"\\])*"|'[^']*'""")
-KEY = rf"(?:[\w-]+|{STRING.pattern})"
+KEY = rf"(?:[\w-]+|{STRING})"
 WHY = "Say after it, or on the line above, why the check is wrong here. Without a reason nobody dares to remove it."
 
 
@@ -38,7 +36,7 @@ def settings_without_reason(repo: Repository) -> Iterator[Diagnostic]:
     """The exceptions in repolint.toml: each needs a comment above it or in it."""
     file = own_file(repo)
     lines = repo.text(file).split("\n")
-    bare = [STRING.sub("", line) for line in lines]
+    bare = [re.sub(STRING, "", line) for line in lines]
     table = ""
     for number, line in enumerate(lines):
         if header := re.match(r"\s*\[\s*(.+?)\s*\]", line):

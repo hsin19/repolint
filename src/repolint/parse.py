@@ -13,6 +13,8 @@ class Text(str):
 
     line = 0
     column = 0
+    # The line that it ends in.
+    end = 0
 
 
 # A file can say anything where a rule expects a mapping, a list or a text. That is for the tool that owns the file to
@@ -40,6 +42,8 @@ def parse_yaml(text: str) -> Any:
         found = Text(node.value if node else "")
         if node:
             found.line, found.column = node.start_mark.line + 1, node.start_mark.column + 1
+            # One of several lines ends where the next begins.
+            found.end = node.end_mark.line + (node.end_mark.column > 0)
         return found
 
     return convert(yaml.compose(text, Loader=yaml.CSafeLoader))

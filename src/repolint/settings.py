@@ -3,7 +3,7 @@
 import os
 import re
 import tomllib
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from inspect import Parameter
 from pathlib import Path
@@ -11,7 +11,7 @@ from typing import Any
 
 from repolint.parse import place
 from repolint.repository import Repository, Stop
-from repolint.rule import RULES
+from repolint.rule import RULES, Folder
 from repolint.suppression import Suppression
 
 FILE = "repolint.toml"
@@ -25,9 +25,16 @@ FORMS: dict[Any, tuple[Any, str]] = {
     str: (str, "a string"),
     Sequence[str]: (list, "a list of strings"),
     dict[str, str]: (dict, "a table of strings"),
-    Path: (str, "a path"),
+    Folder: (str, "a path"),
     Path | None: (str, "a path"),
 }
+# What has to be there, for those that take a path.
+THERE: dict[Any, tuple[str, Callable[[Path], bool]]] = {
+    Folder: ("folder", Path.is_dir),
+    Path | None: ("file", Path.is_file),
+}
+# A string in TOML, where a `#` is no comment.
+STRING = r""""(?:\\.|[^"\\])*"|'[^']*'"""
 
 
 @dataclass
@@ -72,7 +79,7 @@ def extended(name: Any, folder: Path, where: str) -> Path:
         return file
     if "/" in name:
         raise Stop(f"{where}: extend: there is no {os.path.relpath(file)}")
-    brought = ", ".join(sorted(path.name for path in STANDARDS.iterdir()))
+    brought = ", ".join(sorted(path.parent.name for path in STANDARDS.glob(f"*/{FILE}")))
     raise Stop(f"{where}: extend: repolint brings no `{name}`, only {brought}. A path has a slash: ./{name}")
 
 
@@ -82,11 +89,13 @@ def told(value: Any, parameter: Parameter, folder: Path, where: str) -> Any:
     strings = value.values() if isinstance(value, dict) else value if isinstance(value, list) else [value]
     if not isinstance(value, form) or not all(isinstance(each, str) for each in strings):
         raise Stop(f"{where} has to be {called}")
-    if called != "a path":
+    if parameter.annotation not in THERE:
         return value
-    if not (folder / value).exists():
-        raise Stop(f"{where}: there is no {os.path.relpath(folder / value)}")
-    return folder / value
+    path = folder / Path(value).expanduser()
+    what, there = THERE[parameter.annotation]
+    if not there(path):
+        raise Stop(f"{where}: there is no {what} {os.path.relpath(path)}")
+    return path
 
 
 def read(file: Path, text: str, above: tuple[Path, ...] = ()) -> Settings:
@@ -113,9 +122,12 @@ def read(file: Path, text: str, above: tuple[Path, ...] = ()) -> Settings:
     ignores = said.pop("per-file-ignores", {})
     if not isinstance(ignores, dict):
         raise Stop(f"{name}: per-file-ignores has to be a table, with a list of rules for each pattern")
+    # Other tables can have the same names, and a comment too.
+    bare = re.sub(rf"({STRING})|#[^\n]*", lambda each: each[1] or " " * len(each[0]), text)
+    table = bare.find("per-file-ignores")
     for pattern, names in ignores.items():
         rules = sorted(known(names, f"{name}: `{pattern}`"))
-        found = re.search(rf"""[\s{{,](["']?{re.escape(pattern)}["']?)\s*=""", text)
+        found = re.compile(rf"""[\s{{,.](["']?{re.escape(pattern)}["']?)\s*=""").search(bare, table)
         line, column = place(text, found.start(1)) if found else (0, 1)
         settings.suppressions.append(Suppression(name, line, column, len(found[1]) if found else 1, rules, pattern))
 
@@ -143,5 +155,5 @@ def read_settings(repo: Repository, select: list[str], ignore: list[str]) -> Set
     for name in sorted(settings.rules):
         for option, parameter in RULES[name].options.items():
             if parameter.default is Parameter.empty and option not in settings.options.get(name, {}):
-                raise Stop(f"{name} needs `{option}`, under [{name}] in {FILE}")
+                raise Stop(f"{name} needs `{option}`, under [{name}] in {file or FILE}")
     return settings
