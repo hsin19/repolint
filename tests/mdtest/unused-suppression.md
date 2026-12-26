@@ -123,6 +123,6 @@ Write `<!-- repolint: ignore[broken-path] -->`, or in a script:
 ````
 
 ```console
-$ repolint check --select unbraced-variable,unused-suppression
+$ repolint check --select broken-path,unbraced-variable,unused-suppression --output-format concise
 All checks passed!
 ```

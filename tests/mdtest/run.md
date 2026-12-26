@@ -97,7 +97,7 @@ second ran
 
 ```bash
 #!/bin/bash
-sleep 1
+sleep "$1"
 ```
 
 `few/pmset`:
@@ -109,12 +109,19 @@ echo " lowpowermode ${LOW:-0}"
 ```
 
 ```console
-$ export PATH=$PWD/few:$PATH; repolint run --warn-after 0 bash good.sh slow.sh | tail -1 | sed -E 's/[0-9]+s/Ns/g'
-⚠ That is over Ns, too long to run after every change. The slowest: slow.sh Ns, good.sh Ns. Make them faster, or leave one to check.
-$ export PATH=$PWD/few:$PATH; LOW=1 repolint run --warn-after 0 bash slow.sh | tail -1 | sed -E 's/[0-9]+s/Ns/g'
+$ export PATH=$PWD/few:$PATH; repolint run --warn-after 0 bash good.sh "slow.sh 0.4" "slow.sh 1.2" "slow.sh 0.8" | tail -1 | sed -E 's/[0-9]+s/Ns/g'
+⚠ That is over Ns, too long to run after every change. The slowest: slow.sh 1.2 Ns, slow.sh 0.8 Ns, slow.sh 0.4 Ns. Make them faster, or leave one to check.
+$ export PATH=$PWD/few:$PATH; LOW=1 repolint run --warn-after 0 bash "slow.sh 0.6" | tail -1 | sed -E 's/[0-9]+s/Ns/g'
 ⚠ That is over Ns, but this Mac is in Low Power Mode, which can double the time. Measure again without it before changing anything.
-$ export PATH=$PWD/few:$PATH; CI=true repolint run --warn-after 0 bash slow.sh | tail -1 | sed -E 's/[0-9]+s/Ns/g'
+$ export PATH=$PWD/few:$PATH; CI=true repolint run --warn-after 0 bash "slow.sh 0.6" | tail -1 | sed -E 's/[0-9]+s/Ns/g'
 ✓ Passed in Ns
+```
+
+### How long that is
+
+```console
+$ repolint run --help | grep -o "30 by default"
+30 by default
 ```
 
 ## The repository's own tools come first

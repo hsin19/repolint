@@ -7,6 +7,7 @@
 	Tabs	before [a link](other.md), 100%
 [A link](first.md) at the start of a line that is much longer than a screen is wide, so that only its end is cut, and nothing before the link
 A line that is much longer than a screen is wide, with a link at the very end, so that only its start is cut: [a link](last.md)
+This line is exactly as wide as there is room for, so nothing is cut. x It has a link at the end: [a](wide.md)
 ```
 
 ## The formats
@@ -45,28 +46,39 @@ broken-path: `last.md` is not there
   |
 help: Name the file that took its place, or take it out.
 
-Found 4 errors.
+broken-path: `wide.md` is not there
+ --> docs/long.md:5:103
+  |
+5 | This line is exactly as wide as there is room for, so nothing is cut. x It has a link at the end: [a](wide.md)
+  |                                                                                                       ^^^^^^^
+  |
+help: Name the file that took its place, or take it out.
+
+Found 5 errors.
 [1]
 $ repolint check --select broken-path --output-format concise
 docs/long.md:1:74: broken-path: `nothing.md` is not there
 docs/long.md:2:23: broken-path: `other.md` is not there
 docs/long.md:3:10: broken-path: `first.md` is not there
 docs/long.md:4:120: broken-path: `last.md` is not there
-Found 4 errors.
+docs/long.md:5:103: broken-path: `wide.md` is not there
+Found 5 errors.
 [1]
 $ repolint check --select broken-path --output-format github
 ::error title=repolint (broken-path),file=docs/long.md,line=1,col=74,endLine=1,endColumn=83::docs/long.md:1:74: broken-path: `nothing.md` is not there%0A  help: Name the file that took its place, or take it out.
 ::error title=repolint (broken-path),file=docs/long.md,line=2,col=23,endLine=2,endColumn=30::docs/long.md:2:23: broken-path: `other.md` is not there%0A  help: Name the file that took its place, or take it out.
 ::error title=repolint (broken-path),file=docs/long.md,line=3,col=10,endLine=3,endColumn=17::docs/long.md:3:10: broken-path: `first.md` is not there%0A  help: Name the file that took its place, or take it out.
 ::error title=repolint (broken-path),file=docs/long.md,line=4,col=120,endLine=4,endColumn=126::docs/long.md:4:120: broken-path: `last.md` is not there%0A  help: Name the file that took its place, or take it out.
-Found 4 errors.
+::error title=repolint (broken-path),file=docs/long.md,line=5,col=103,endLine=5,endColumn=109::docs/long.md:5:103: broken-path: `wide.md` is not there%0A  help: Name the file that took its place, or take it out.
+Found 5 errors.
 [1]
 $ REPOLINT_OUTPUT_FORMAT=concise repolint check --select broken-path
 docs/long.md:1:74: broken-path: `nothing.md` is not there
 docs/long.md:2:23: broken-path: `other.md` is not there
 docs/long.md:3:10: broken-path: `first.md` is not there
 docs/long.md:4:120: broken-path: `last.md` is not there
-Found 4 errors.
+docs/long.md:5:103: broken-path: `wide.md` is not there
+Found 5 errors.
 [1]
 $ repolint check --select broken-path --output-format json
 repolint: there is no output format `json`, only full, concise, github
@@ -117,7 +129,8 @@ docs/long.md:1:74: broken-path: `nothing.md` is not there
 docs/long.md:2:23: broken-path: `other.md` is not there
 docs/long.md:3:10: broken-path: `first.md` is not there
 docs/long.md:4:120: broken-path: `last.md` is not there
-Found 4 errors.
+docs/long.md:5:103: broken-path: `wide.md` is not there
+Found 5 errors.
 [1]
 ```
 
@@ -127,6 +140,20 @@ Found 4 errors.
 $ cd .. && repolint check
 repolint: this is not a git repository
 [2]
+```
+
+## Without a command
+
+```console
+$ repolint 2>/dev/null
+[2]
+```
+
+## A list that ends with a comma
+
+```console
+$ repolint check --select broken-path, --ignore ,broken-path
+All checks passed!
 ```
 
 ## Rules that do not exist

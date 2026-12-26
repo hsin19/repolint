@@ -27,7 +27,7 @@
 `README.md`:
 
 ```markdown
-[web](services/web/README.md) and `tools/`
+[web](services/web/README.md) and `tools/`, but not the folder of the `api`
 ```
 
 ## A README that nothing leads to

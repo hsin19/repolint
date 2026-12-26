@@ -112,18 +112,29 @@ runs:
     - uses: someone/tool@v2
 ```
 
+`.github/actions/build/action.yaml`:
+
+```yaml
+runs:
+  using: composite
+  steps:
+    - uses: someone/tool@v3
+```
+
 `docs/example.yml`:
 
 ```yaml
-steps:
-  - uses: someone/tool@v2
+runs:
+  steps:
+    - uses: someone/tool@v2
 ```
 
 ```console
 $ repolint check --select unpinned-action --output-format concise
+.github/actions/build/action.yaml:4:13: unpinned-action: [*] `someone/tool@v3` is not pinned to a commit
 action.yml:4:13: unpinned-action: [*] `someone/tool@v2` is not pinned to a commit
-Found 1 error.
-[*] 1 fixable with `--fix`.
+Found 2 errors.
+[*] 2 fixable with `--fix`.
 [1]
 ```
 

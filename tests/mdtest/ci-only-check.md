@@ -122,7 +122,7 @@ tasks:
     cmd: task e2e
   check:slim:
     cmds:
-      - cmd: repolint run "task" "lint a && b" test && echo done
+      - cmd: repolint run "task" "lint a && b" test:unit; echo done
       - vars: { A: b }
 ```
 
@@ -136,7 +136,7 @@ jobs:
       - run: task spelling
       - run: task e2e
       - run: task lint
-      - run: task test
+      - run: task test:unit
       - run: task types
 ```
 
@@ -149,7 +149,7 @@ Found 1 error.
 
 ## A check that is only another name
 
-`lint` is what `check` runs, also when it calls something else. `quick` is not.
+`lint` is what `check` runs, also when it calls something else. `quick` is not, which is said once.
 
 `package.json`:
 
@@ -175,9 +175,19 @@ jobs:
       - run: pnpm run quick
 ```
 
+`.github/workflows/again.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - run: pnpm run quick
+```
+
 ```console
 $ repolint check --select ci-only-check,local-only-check --output-format concise
-.github/workflows/check.yml:6:14: ci-only-check: `check` does not run `quick`, and CI does
+.github/workflows/again.yml:5:14: ci-only-check: `check` does not run `quick`, and CI does
 Found 1 error.
 [1]
 ```

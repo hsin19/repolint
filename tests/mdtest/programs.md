@@ -55,11 +55,15 @@ repolint: git failed
 ```bash
 #!/bin/bash
 echo "it crashed"
+[ -z "$WHY" ] || echo "$WHY" >&2
 exit 134
 ```
 
 ```console
 $ export PATH=$PWD/few:$PATH; repolint check --select oxfmt
 repolint: npx failed: it crashed
+[2]
+$ export PATH=$PWD/few:$PATH; WHY="out of memory" repolint check --select oxfmt
+repolint: npx failed: out of memory
 [2]
 ```

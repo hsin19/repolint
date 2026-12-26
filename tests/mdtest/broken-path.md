@@ -124,13 +124,21 @@ All checks passed!
 
 ## What only looks like a path
 
-A placeholder, a name with a slash or without, a command, and everything in a code block.
+A placeholder, a name with a slash or without, a command, and everything in a code block or in another file.
+
+`scripts/help.sh`:
+
+```bash
+#!/bin/bash
+echo "[x](docs/nothing.md)"
+```
 
 `README.md`:
 
 ````markdown
 `scripts/<name>.sh`, `scripts/*.sh`, `scripts/...`, `docs/setup`, `scripts/run.sh --all`, `owner/repository`,
-`application/json`, `images/postgres:18`, `scripts`, `setup.md`, [placeholder](address)
+`application/json`, `images/postgres:18`, `scripts`, `setup.md`, `elsewhere/setup.md`, `./elsewhere/setup.md`,
+`scripts/.../run.sh`, [placeholder](address)
 
 ```bash
 cat docs/nothing.md
@@ -159,13 +167,15 @@ All checks passed!
 
 ## A path after a code block
 
+Its last line may end with spaces.
+
 `README.md`:
 
 ````markdown
 ```bash
 echo
 echo
-```
+```  
 
 [x](docs/nothing.md)
 ````
@@ -192,6 +202,7 @@ It is there on the computer that uses it.
 
 ```markdown
 Put the token in `scripts/.env`. The database is in [data](data/main.db), next to `docs/data.md`.
+All of it is in [this folder](data).
 ```
 
 ```console

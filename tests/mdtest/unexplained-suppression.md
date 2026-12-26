@@ -180,6 +180,8 @@ ignore = ["oxfmt"]
   "broken-path", # they are for another folder
 ]
 "drafts/*" = ["broken-path"]
+# This is about the next one.
+"notes/*" = ["broken-path"]
 ```
 
 ```console

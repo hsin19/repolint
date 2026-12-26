@@ -23,6 +23,25 @@ Found 1 error.
 [1]
 ```
 
+## A pipe that fails now and then
+
+`grep` leaves as soon as it has found something. Whether `find` still writes then is a matter of luck.
+
+`run.sh`:
+
+```bash
+#!/bin/bash
+set -o pipefail
+find . | grep -q x
+```
+
+```console
+$ repolint check --select shellcheck --output-format concise
+run.sh:3:10: shellcheck: SC2337 In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead.
+Found 1 error.
+[1]
+```
+
 ## A script without an extension
 
 The first line says what it is.

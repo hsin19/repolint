@@ -39,6 +39,7 @@ Found 2 errors.
 ```bash
 #!/bin/bash
 # $HOME中文
+    # $HOME中文
 echo "${HOME}中文" "\$HOME中文" "$HOME 中文"
 ```
 

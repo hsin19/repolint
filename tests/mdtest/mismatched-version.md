@@ -110,6 +110,7 @@ All checks passed!
 `Dockerfile`:
 
 ```dockerfile
+
 FROM docker.io/library/node:26.5
 FROM golang:1.26
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
@@ -135,9 +136,9 @@ go 1.27.1
 
 ```console
 $ repolint check --select mismatched-version --output-format concise
-Dockerfile:1:29: mismatched-version: Node.js is 26.5 here and 26.6.1 in .node-version:1
-Dockerfile:2:13: mismatched-version: Go is 1.26 here and 1.27.1 in go.mod:3
-Dockerfile:3:38: mismatched-version: .NET is 10.0 here and 11.0.100 in global.json:3
+Dockerfile:2:29: mismatched-version: Node.js is 26.5 here and 26.6.1 in .node-version:1
+Dockerfile:3:13: mismatched-version: Go is 1.26 here and 1.27.1 in go.mod:3
+Dockerfile:4:38: mismatched-version: .NET is 10.0 here and 11.0.100 in global.json:3
 package.json:3:16: mismatched-version: Node.js is 24 here and 26.6.1 in .node-version:1
 package.json:6:22: mismatched-version: Node.js is 25 here and 26.6.1 in .node-version:1
 Found 5 errors.

@@ -64,6 +64,35 @@ Found 2 errors.
 [1]
 ```
 
+## A workflow without repolint
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  check:slim:
+    - repolint run task lint repo
+  repo: .github/repolint check
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - uses: someone/not-repolint@v1
+      - run: task lint
+```
+
+```console
+$ repolint check --select local-only-check --output-format concise
+Taskfile.yml:4:3: local-only-check: No pull request runs `repo`
+Found 1 error.
+[1]
+```
+
 ## All of them at once
 
 `package.json`:
