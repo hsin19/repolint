@@ -74,7 +74,52 @@ $ cat table.md config.yaml
 | a    | b   |
 | ---- | --- |
 | long | 1   |
-a: '1'
+a: "1"
+```
+
+## A layout of one's own
+
+`good.yaml`:
+
+```yaml
+a: 'one'
+b:
+    - 1
+```
+
+`config.yaml`:
+
+```yaml
+a: "one"
+b:
+  - 1
+```
+
+`repolint.toml`:
+
+```toml
+[oxfmt]
+config = "layout.json"
+```
+
+`layout.json`:
+
+```json
+{ "singleQuote": true, "tabWidth": 4 }
+```
+
+```console
+$ repolint check --select oxfmt --output-format concise
+config.yaml: oxfmt: [*] Not formatted
+Found 1 error.
+[*] 1 fixable with `--fix`.
+[1]
+$ repolint check --select oxfmt --fix
+Found 1 error (1 fixed, 0 remaining).
+$ diff good.yaml config.yaml
+$ mv layout.json .oxfmtrc.json && rm repolint.toml
+$ repolint check --select oxfmt
+All checks passed!
 ```
 
 ## A file that cannot be read
@@ -116,13 +161,15 @@ $ cat other.md
 
 ## Files that are not for it
 
-A project with `vite.shared.ts` formats its own, a lock file belongs to a program, and `.prettierignore` leaves out
-what a person chose. Code is for the tools of its language.
+A project that configures a formatter formats its own, a lock file belongs to a program, and `.prettierignore` leaves
+out what a person chose. Code is for the tools of its language.
 
-`web/vite.shared.ts`:
+`web/vite.config.ts`:
 
 ```ts
-export const fmt = {};
+export default defineConfig({
+    fmt: { tabWidth: 4 },
+});
 ```
 
 `web/package.json`:
@@ -165,5 +212,19 @@ drawn.md
 
 ```console
 $ repolint check --select oxfmt
+All checks passed!
+$ for config in .prettierrc .prettierrc.yaml prettier.config.mjs biome.json .biome.jsonc dprint.json; do mkdir "$config.d"; echo '{"a":    1}' | tee "$config.d/data.json" >"$config.d/$config"; done
+$ mkdir package other && echo '{"prettier":    {}}' >package/package.json
+$ echo 'export default { test: {} };' >other/vite.config.ts && echo '{"a":    1}' >other/data.json
+$ repolint check --select oxfmt --output-format concise
+other/data.json: oxfmt: [*] Not formatted
+Found 1 error.
+[*] 1 fixable with `--fix`.
+[1]
+$ touch .prettierrc && repolint check --select oxfmt
+All checks passed!
+$ rm .prettierrc && cp package/package.json . && repolint check --select oxfmt
+All checks passed!
+$ rm package.json && cp web/vite.config.ts . && repolint check --select oxfmt
 All checks passed!
 ```

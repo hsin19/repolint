@@ -32,13 +32,6 @@
 
 ## A README that nothing leads to
 
-`Taskfile.yml`:
-
-```yaml
-tasks:
-  check:slim: repolint run task lint
-```
-
 ```console
 $ repolint check --select orphan-readme
 orphan-readme: No other document leads here
@@ -47,11 +40,4 @@ help: Link to it from the README of a folder above.
 
 Found 1 error.
 [1]
-```
-
-## A repository with habits of its own
-
-```console
-$ repolint check --select orphan-readme
-All checks passed!
 ```

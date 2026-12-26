@@ -91,12 +91,62 @@ import sys, os
 
 ```console
 $ repolint check --select ruff --output-format concise
-library/script.py:1:1: ruff: [*] E401 Multiple imports on one line
 library/script.py:1:1: ruff: [*] I001 Import block is un-sorted or un-formatted
 library/script.py:1:8: ruff: [*] F401 `sys` imported but unused
 library/script.py:1:13: ruff: [*] F401 `os` imported but unused
-Found 4 errors.
-[*] 4 fixable with `--fix`.
+Found 3 errors.
+[*] 3 fixable with `--fix`.
+[1]
+```
+
+## Rules of one's own
+
+A config is as seen from the file that names it. What this computer has for all of its projects does not count. Nothing
+is left behind.
+
+`script.py`:
+
+```python
+import os, sys
+```
+
+`home/.config/ruff/ruff.toml`:
+
+```toml
+lint.select = []
+```
+
+`.github/repolint.toml`:
+
+```toml
+[ruff]
+config = "ruff.toml"
+```
+
+`.github/ruff.toml`:
+
+```toml
+lint.select = ["F401"]
+```
+
+```console
+$ export XDG_CONFIG_HOME=$PWD/home/.config; repolint check --select ruff --output-format concise
+script.py:1:8: ruff: [*] F401 `os` imported but unused
+script.py:1:12: ruff: [*] F401 `sys` imported but unused
+Found 2 errors.
+[*] 2 fixable with `--fix`.
+[1]
+$ repolint check --select ruff --fix
+Found 2 errors (2 fixed, 0 remaining).
+$ cat script.py
+$ find . -name '.ruff_cache'
+$ rm -r .github script.py && echo 'import os, sys' >other.py
+$ export XDG_CONFIG_HOME=$PWD/home/.config; repolint check --select ruff --output-format concise
+other.py:1:1: ruff: [*] I001 Import block is un-sorted or un-formatted
+other.py:1:8: ruff: [*] F401 `os` imported but unused
+other.py:1:12: ruff: [*] F401 `sys` imported but unused
+Found 3 errors.
+[*] 3 fixable with `--fix`.
 [1]
 ```
 
@@ -141,7 +191,7 @@ $ repolint check --select ruff,ruff-format
 All checks passed!
 $ rm pyproject.toml
 $ repolint check --select ruff,ruff-format --output-format concise | tail -2
-Found 4 errors.
-[*] 4 fixable with `--fix`.
+Found 3 errors.
+[*] 3 fixable with `--fix`.
 [1]
 ```

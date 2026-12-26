@@ -119,11 +119,41 @@ tasks:
 { "compilerOptions": {
 ```
 
+`web/pyproject.toml`:
+
+```toml
+tool = { ruff = {}, mypy = 1 }
+```
+
+`web/tsconfig.json`:
+
+```json
+{ "compilerOptions": {} }
+```
+
+`repolint.toml`:
+
+```toml
+extend-select = [
+    "automerged-security-update",
+    "ci-only-check",
+    "drifted-setting",
+    "local-only-check",
+    "misplaced-test",
+    "missing-command",
+    "orphan-readme",
+    "untested-automerge",
+]
+missing-command = { commands = { check = "", fix = "" } }
+drifted-setting = { required = "." }
+```
+
 ```console
 $ repolint check --ignore actionlint,oxfmt --output-format concise
 .github/workflows/odd.yml:4:3: missing-timeout: Job `step` has no `timeout-minutes`
 .github/workflows/odd.yml:7:3: missing-timeout: Job `steps` has no `timeout-minutes`
-Found 2 errors.
+Taskfile.yml:3:3: local-only-check: No pull request runs `check`
+Found 3 errors.
 [1]
 $ repolint check --select actionlint,oxfmt --output-format concise | grep broken
 .github/workflows/broken.yml:2:1: actionlint: could not parse as YAML: did not find expected node content [syntax-check]
@@ -163,7 +193,7 @@ jobs:
 
 ```yaml
 tasks:
-  check:slim: repolint run task lint
+  check: repolint run task lint
 ```
 
 ```console

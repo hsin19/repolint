@@ -1,6 +1,28 @@
 # `drifted-file`
 
-## A copy that was changed
+`repolint.toml`:
+
+```toml
+[drifted-file]
+originals = "shared"
+```
+
+`shared/eslint.shared.js`:
+
+```js
+export default ["the rules that all have"];
+```
+
+`shared/scripts/check`:
+
+```bash
+#!/bin/sh
+echo "What all of them run"
+```
+
+## Copies that were changed
+
+One at the top of the folder is for every file of that name. One in a folder of its own is for that place.
 
 `web/eslint.shared.js`:
 
@@ -14,73 +36,66 @@ export default [];
 export default [];
 ```
 
-```console
-$ repolint check --select drifted-file
-drifted-file: [*] Not the copy that repolint brings
- --> web/eslint.shared.js
-help: Change it in hsin19/repolint, for all of them. What only this repository needs goes in a file of its own, on top of it.
+`admin/eslint.shared.js`:
 
-Found 1 error.
-[*] 1 fixable with `--fix`.
-[1]
-$ repolint check --select drifted-file --fix
-Found 1 error (1 fixed, 0 remaining).
-$ grep -c hsin19/repolint web/eslint.shared.js
-1
+```js
+export default ["the rules that all have"];
 ```
 
-## The script that runs repolint outside of CI
-
-It has one place. A script of the same name somewhere else is not a copy of it.
-
-`.github/repolint`:
+`scripts/check`:
 
 ```text
 to be written
 ```
 
-`scripts/repolint`:
+`web/scripts/check`:
 
-```bash
-#!/bin/bash
-exec repolint check --ignore oxfmt
+```text
+another one
+```
+
+`check`:
+
+```text
+another one
 ```
 
 ```console
+$ repolint check --select drifted-file
+drifted-file: [*] Not the same as the original
+ --> scripts/check
+help: Change shared/scripts/check, for all that have a copy. What only this repository needs goes in a file of its own, on top of it.
+
+drifted-file: [*] Not the same as the original
+ --> web/eslint.shared.js
+help: Change shared/eslint.shared.js, for all that have a copy. What only this repository needs goes in a file of its own, on top of it.
+
+Found 2 errors.
+[*] 2 fixable with `--fix`.
+[1]
 $ repolint check --select drifted-file --fix
-Found 1 error (1 fixed, 0 remaining).
-$ test -x .github/repolint && head -n 1 .github/repolint
-#!/bin/sh
-$ tail -n 1 scripts/repolint
-exec repolint check --ignore oxfmt
+Found 2 errors (2 fixed, 0 remaining).
+$ cat web/eslint.shared.js && scripts/check
+export default ["the rules that all have"];
+What all of them run
+$ cat web/eslint.config.js web/scripts/check check
+export default [];
+another one
+another one
 ```
 
-### It runs the version that the workflows name
-
-`few/uvx`:
-
-```bash
-#!/bin/bash
-echo "uvx $*"
-```
-
-`.github/workflows/check.yml`:
-
-```yaml
-on: pull_request
-jobs:
-  check:
-    steps:
-      - uses: someone/tool@3d3c42e5aac5ba805825da76410c181273ba90b1 # v1.0.0
-      - uses: hsin19/repolint@ce17adb3c60f6720f6e72e218d4b0bd45e3d7ba6 # v0.1.0
-```
+## A repository without any
 
 ```console
-$ repolint check --select drifted-file --fix
-Found 1 error (1 fixed, 0 remaining).
-$ export PATH=$PWD/few:$PATH; cd scripts && ../.github/repolint check --select "broken-path"
-uvx --quiet --from git+https://github.com/hsin19/repolint@ce17adb3c60f6720f6e72e218d4b0bd45e3d7ba6 repolint check --select broken-path
-$ rm .github/workflows/check.yml
-$ export PATH=$PWD/few:$PATH; .github/repolint check 2>&1 | sed 's/.*: //' || true
-no workflow uses hsin19/repolint at a commit
+$ repolint check --select drifted-file
+All checks passed!
+```
+
+## Without originals
+
+```console
+$ rm repolint.toml
+$ repolint check --select drifted-file
+repolint: drifted-file needs `originals`, under [drifted-file] in repolint.toml
+[2]
 ```

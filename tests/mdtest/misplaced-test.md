@@ -1,11 +1,5 @@
 # `misplaced-test`
 
-`package.json`:
-
-```json
-{ "scripts": { "check:slim": "repolint run \"pnpm run\" test" } }
-```
-
 `src/cart.test.ts`:
 
 ```ts
@@ -267,25 +261,6 @@ Found 2 errors.
 
 ```ts
 export default defineConfig({ test: { include: [`${tests}/*.test.ts`] } });
-```
-
-```console
-$ repolint check --select misplaced-test
-All checks passed!
-```
-
-## A repository with habits of its own
-
-`package.json`:
-
-```json
-{ "scripts": { "test": "vitest" } }
-```
-
-`src/cart.spec.ts`:
-
-```ts
-
 ```
 
 ```console

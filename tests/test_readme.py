@@ -11,7 +11,9 @@ README = Path(__file__).parent.parent.joinpath("README.md").read_text(encoding="
 
 def test_lists_every_rule() -> None:
     rules = subprocess.run([REPOLINT, "rule"], capture_output=True, text=True, check=True).stdout.splitlines()
-    listed = re.findall(r"^\| `([a-z-]+)` +\| (.+?) +\| .* \|$", README, re.MULTILINE)
+    row = re.compile(r"^\| `([a-z-]+)` +\| (.+?) +\| .* \|$", re.MULTILINE)
+    on, _, off = README.partition("These are off by default.")
+    listed = row.findall(on) + [(name, f"{what} (off by default)") for name, what in row.findall(off)]
     assert sorted(listed) == [tuple(re.split(r"  +", rule, maxsplit=1)) for rule in rules]
 
 

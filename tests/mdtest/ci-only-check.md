@@ -40,7 +40,7 @@ jobs:
       - run: pnpm run types:ci
       - run: |
           pnpm run build
-          pnpm run spelling
+          CI=1 pnpm run --silent spelling # of the documents
       - run: pnpm run test:e2e
 ```
 
@@ -62,15 +62,15 @@ ci-only-check: `check` does not run `types:ci`, and CI does
 9 |       - run: pnpm run types:ci
   |              ^^^^^^^^^^^^^^^^^
   |
-help: What passed on a laptop fails here. Add it to `check:slim` in package.json, or to `check` when it is an end-to-end test.
+help: What passed on a laptop fails here. Add it to `check` in package.json, or to a command that it calls.
 
 ci-only-check: `check` does not run `spelling`, and CI does
   --> .github/workflows/check.yml:12:11
    |
-12 |           pnpm run spelling
-   |           ^^^^^^^^^^^^^^^^^
+12 |           CI=1 pnpm run --silent spelling # of the documents
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
-help: What passed on a laptop fails here. Add it to `check:slim` in package.json, or to `check` when it is an end-to-end test.
+help: What passed on a laptop fails here. Add it to `check` in package.json, or to a command that it calls.
 
 Found 2 errors.
 [1]
@@ -123,7 +123,7 @@ tasks:
     cmd: task e2e
   check:slim:
     cmds:
-      - cmd: repolint run "task" "lint a && b" test:unit; echo done
+      - cmd: repolint run --warn-after 60 "task" "lint -- a && b" test:unit; echo done
       - vars: { A: b }
 ```
 
@@ -148,9 +148,114 @@ Found 1 error.
 [1]
 ```
 
+## Other ways to call something
+
+One call of `task` can be for several. After `--` comes what is for them.
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  check: task lint test
+  image: docker build .
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      # A comment that says task sweep.
+      - run: task lint types RANGE="$BASE..$HEAD" -- build
+      - run: |
+          echo "It is the one after: task docs"
+          if [ -f go.mod ]; then task --silent \
+            backend; fi
+          task {{ .NAME }}
+          task 'broken
+      - run: npm image
+```
+
+```console
+$ repolint check --select ci-only-check --output-format concise
+.github/workflows/check.yml:6:14: ci-only-check: `check` does not run `types`, and CI does
+.github/workflows/check.yml:7:14: ci-only-check: `check` does not run `backend`, and CI does
+Found 2 errors.
+[1]
+```
+
+### Over two lines
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - run: >-
+          task
+          folded
+```
+
+```console
+$ repolint check --select ci-only-check
+ci-only-check: `check` does not run `folded`, and CI does
+ --> .github/workflows/check.yml:5:14
+  |
+5 |       - run: >-
+  |              ^
+  |
+help: What passed on a laptop fails here. Add it to `check` in Taskfile.yml, or to a command that it calls.
+
+Found 1 error.
+[1]
+```
+
+### In a package
+
+Without `run`, only what the package has is one of its scripts.
+
+`Taskfile.yml`:
+
+```text
+
+```
+
+`package.json`:
+
+```json
+{ "scripts": { "check": "eslint .", "test": "vitest", "types": "tsc", "size": "size-limit", "docs": "vitepress" } }
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - run: npm ci
+      - run: npm test
+      - run: yarn types && bun run -s size
+      - run: pnpm --filter other run docs
+      - run: task lint
+```
+
+```console
+$ repolint check --select ci-only-check --output-format concise
+.github/workflows/check.yml:6:14: ci-only-check: `check` does not run `test`, and CI does
+.github/workflows/check.yml:7:14: ci-only-check: `check` does not run `types`, and CI does
+.github/workflows/check.yml:7:28: ci-only-check: `check` does not run `size`, and CI does
+Found 3 errors.
+[1]
+```
+
 ## A check that is only another name
 
-`lint` is what `check` runs, also when it calls something else. `quick` is not, which is said once.
+`lint` is what `check` runs, also when it calls something else. `quick` does more than that, which is said once.
 
 `package.json`:
 
@@ -160,7 +265,8 @@ Found 1 error.
     "check:slim": "repolint run \"pnpm run\" lint",
     "check": "pnpm run check:slim",
     "lint": "pnpm run lint:all --quiet",
-    "quick": "pnpm run lint:all && pnpm run lint"
+    "slow": "pnpm run lint:all && pnpm run lint",
+    "quick": "pnpm run lint:all && eslint docs"
   }
 }
 ```
@@ -173,6 +279,7 @@ jobs:
   check:
     steps:
       - run: pnpm run lint
+      - run: pnpm run slow
       - run: pnpm run quick
 ```
 
@@ -193,12 +300,59 @@ Found 1 error.
 [1]
 ```
 
-## A repository with habits of its own
+## Another command for all checks
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  check: ruff check
+  verify:
+    - task: check
+    - task: test
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - run: task check
+      - run: task test
+```
+
+`repolint.toml`:
+
+```toml
+[ci-only-check]
+command = "verify"
+```
+
+```console
+$ repolint check --select ci-only-check
+All checks passed!
+$ rm repolint.toml
+$ repolint check --select ci-only-check
+ci-only-check: `check` does not run `test`, and CI does
+ --> .github/workflows/check.yml:6:14
+  |
+6 |       - run: task test
+  |              ^^^^^^^^^
+  |
+help: What passed on a laptop fails here. Add it to `check` in Taskfile.yml, or to a command that it calls.
+
+Found 1 error.
+[1]
+```
+
+## No command for all checks
 
 `package.json`:
 
 ```json
-{ "scripts": { "check": "pnpm run lint" } }
+{ "scripts": { "test": "vitest" } }
 ```
 
 `.github/workflows/check.yml`:
@@ -212,6 +366,11 @@ jobs:
 ```
 
 ```console
+$ repolint check --select ci-only-check,local-only-check --output-format concise
+.github/workflows/check.yml:5:14: ci-only-check: `check` does not run `test`, and CI does
+Found 1 error.
+[1]
+$ rm package.json
 $ repolint check --select ci-only-check,local-only-check
 All checks passed!
 ```

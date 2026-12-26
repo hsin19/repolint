@@ -10,7 +10,7 @@ from typing import Any
 from repolint.diagnostic import Diagnostic
 from repolint.parse import mapping, sequence, text_of
 from repolint.repository import Repository
-from repolint.rule import rule
+from repolint.rule import optional_rule
 from repolint.rules.workflows import WORKFLOW, on_pull_request, uses
 
 FILE = ".github/dependabot.yml"
@@ -37,7 +37,7 @@ def group_of(update: dict[Any, Any], name: str, kind: str) -> str:
     return ""
 
 
-@rule
+@optional_rule
 def untested_automerge(repo: Repository) -> Iterator[Diagnostic]:
     """
     ## What it does
@@ -82,7 +82,7 @@ def untested_automerge(repo: Repository) -> Iterator[Diagnostic]:
                 )
 
 
-@rule
+@optional_rule
 def automerged_security_update(repo: Repository) -> Iterator[Diagnostic]:
     """
     ## What it does

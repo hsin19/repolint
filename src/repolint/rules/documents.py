@@ -10,15 +10,15 @@ from pathlib import Path, PurePosixPath
 from urllib.parse import unquote
 
 from repolint.diagnostic import Diagnostic
-from repolint.parse import prose
+from repolint.parse import mapping, prose
 from repolint.repository import Repository, Stop, run
-from repolint.rule import rule
-from repolint.rules.commands import command_file
-from repolint.rules.shared import HERE
+from repolint.rule import optional_rule, rule
 from repolint.rules.workflows import WORKFLOW
 
-# The version Vite+ ships, which formats the documents of the TypeScript repositories.
-OXFMT = ("npx", "--yes", "oxfmt@0.83.0", "--no-error-on-unmatched-pattern", "-c", str(HERE / "oxfmtrc.json"))
+# The version Vite+ has, so that both agree in a repository with projects that use it.
+OXFMT = ("npx", "--yes", "oxfmt@0.83.0", "--no-error-on-unmatched-pattern")
+# What says that a folder is formatted by something else.
+FORMATTER = re.compile(r"(?:^|/)(?:\.prettierrc(?:\.\w+)?|prettier\.config\.\w+|\.?biome\.jsonc?|\.?dprint\.jsonc?)$")
 OXFMT_ERROR = re.compile(r"^ +x (.+)\n +,-\[(.+?):(\d+):(\d+)\]$", re.MULTILINE)
 
 LINK = re.compile(r'\]\(<?([^)>\s]+)|^\s*\[[^\]^][^\]]*\]:\s+<?([^>\s]+)|\b(?:src|href)="([^"]+)"')
@@ -31,30 +31,46 @@ ADR = re.compile(r"docs/adr/(\d{4})(?:-[a-z0-9]+)+\.md")
 LISTED = re.compile(r"\s*(?:[-*+|]\s+\[?[`*]*)?([\w.-]+\.ya?ml)\b(?![`*]*\]\(http)")
 
 
+def layout(config: Path | None) -> tuple[str, ...]:
+    return ("-c", str(config)) if config else ()
+
+
 @rule
-def oxfmt(repo: Repository) -> Iterator[Diagnostic]:
+def oxfmt(repo: Repository, config: Path | None = None) -> Iterator[Diagnostic]:
     """
     ## What it does
     Checks the layout of Markdown, JSON, YAML and TOML files with [oxfmt](https://oxc.rs/docs/guide/usage/formatter).
-    A project with a `vite.shared.ts` formats its own.
+    A project that configures Prettier, Biome, dprint or the formatter of Vite+ formats its own.
 
     ## Why is this bad?
     When layout is not decided once, every change can carry a few lines of it, which hide what changed.
 
     What has to keep its layout is left out where oxfmt looks for that, in `.prettierignore`.
+
+    ## Options
+    - `config`: an `.oxfmtrc.json` with the layout. Without it oxfmt goes by the one it finds next to the files or
+      above them, by an `.editorconfig`, or does what it does by default.
     """
-    vite = [Path(file).parent for file in repo.files if Path(file).name == "vite.shared.ts"]
+    projects = [Path(file).parent for file in repo.files if FORMATTER.search(file)]
+    projects += [
+        Path(file).parent
+        for file in repo.matching(r"(^|/)vite\.config\.[cm]?[jt]s$")
+        if re.search(r"^\s*fmt\b", repo.text(file), re.MULTILINE)
+    ]
+    projects += [
+        Path(file).parent for file in repo.matching(r"(^|/)package\.json$") if "prettier" in mapping(repo.yaml(file))
+    ]
     files = [
         file
         for file in repo.files
         if file.endswith((".md", ".json", ".jsonc", ".yml", ".yaml", ".toml"))
-        and not any(Path(file).is_relative_to(project) for project in vite)
+        and not any(Path(file).is_relative_to(project) for project in projects)
     ]
     if not files:
         return
     if not shutil.which("npx"):
         raise Stop("oxfmt needs npx: install Node.js")
-    done = run(*OXFMT, "--list-different", *files, expect=(0, 1, 2))
+    done = run(*OXFMT, *layout(config), "--list-different", *files, expect=(0, 1, 2))
     # With nothing to do it prints how long that took instead of files.
     different = set(done.stdout.splitlines()).intersection(files)
     broken = OXFMT_ERROR.findall(done.stderr)
@@ -68,8 +84,8 @@ def oxfmt(repo: Repository) -> Iterator[Diagnostic]:
 
 
 @oxfmt.fixed_by
-def format_documents(repo: Repository, found: list[Diagnostic]) -> None:
-    run(*OXFMT, *(each.file for each in found))
+def format_documents(repo: Repository, found: list[Diagnostic], config: Path | None = None) -> None:
+    run(*OXFMT, *layout(config), *(each.file for each in found))
 
 
 @dataclass(frozen=True)
@@ -166,18 +182,15 @@ def broken_path(repo: Repository) -> Iterator[Diagnostic]:
             )
 
 
-@rule
+@optional_rule
 def orphan_readme(repo: Repository) -> Iterator[Diagnostic]:
     """
     ## What it does
-    Checks that some other document leads to the `README.md` of every folder. Only for a repository that runs its
-    checks with `repolint run`.
+    Checks that some other document leads to the `README.md` of every folder.
 
     ## Why is this bad?
     Nobody who starts at the root finds it, so it is not read, and then not kept up to date.
     """
-    if not command_file(repo):
-        return
     named = {(path, mention.file) for mention in mentions(repo) for path in mention.there}
     for file in repo.matching(r"/README\.md$"):
         # GitHub shows this one on the front page.

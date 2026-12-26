@@ -126,7 +126,11 @@ broken-path: `docs/setup.md` is not there
 help: Name the file that took its place, or take it out. One in another repository begins with the name of that one.
 
 unused-suppression: `broken-path` finds nothing here
- --> repolint.toml
+ --> repolint.toml:1:22
+  |
+1 | per-file-ignores = { "docs/*" = ["broken-path"] } # They come later.
+  |                      ^^^^^^^^
+  |
 help: Remove it.
 
 Found 2 errors.

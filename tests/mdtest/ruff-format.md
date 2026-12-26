@@ -6,15 +6,12 @@
 
 ```python
 print( 'one' )
-print( "This line has more than 88 characters", "and less than 120, so that it is as it should be" )
 ```
-
-Lines may have 120 characters.
 
 `good.py`:
 
 ```python
-print("This line has more than 88 characters", "and less than 120, so that it is as it should be")
+print("one")
 ```
 
 ```console
@@ -29,7 +26,46 @@ $ repolint check --select ruff-format --fix
 Found 1 error (1 fixed, 0 remaining).
 $ cat script.py
 print("one")
+```
+
+## A layout of one's own
+
+`repolint.toml`:
+
+```toml
+[ruff-format]
+config = "layout/ruff.toml"
+```
+
+`layout/ruff.toml`:
+
+```toml
+line-length = 120
+format.quote-style = "single"
+```
+
+`script.py`:
+
+```python
 print("This line has more than 88 characters", "and less than 120, so that it is as it should be")
+```
+
+`good.py`:
+
+```python
+print('This line has more than 88 characters', 'and less than 120, so that it is as it should be')
+```
+
+```console
+$ repolint check --select ruff-format --output-format concise
+script.py: ruff-format: [*] Not formatted
+Found 1 error.
+[*] 1 fixable with `--fix`.
+[1]
+$ repolint check --select ruff-format --fix
+Found 1 error (1 fixed, 0 remaining).
+$ cat script.py
+print('This line has more than 88 characters', 'and less than 120, so that it is as it should be')
 ```
 
 ## A script that cannot be read

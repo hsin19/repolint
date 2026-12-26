@@ -434,15 +434,32 @@ Found 3 errors.
 [1]
 ```
 
+## A table on one line
+
+`repolint.toml`:
+
+```toml
+per-file-ignores = { "docs/*" = ["broken-path"] }
+```
+
+```console
+$ repolint check --select unexplained-suppression --output-format concise
+repolint.toml:1:1: unexplained-suppression: An exception without a reason
+Found 1 error.
+[1]
+```
+
 ## Exceptions in `repolint.toml`
 
 `repolint.toml`:
 
 ```toml
+extend = "./standard"
 select = ["unexplained-suppression"]
+extend-select = ["orphan-readme"]
 ignore = ["oxfmt"]
 
-[per-file-ignores]
+[ per-file-ignores ]
 # These show how it was.
 "docs/old/*" = ["broken-path"]
 "templates/*" = [
@@ -451,22 +468,31 @@ ignore = ["oxfmt"]
 "drafts/*" = ["broken-path"]
 # This is about the next one.
 "notes/*" = ["broken-path"]
+
+[shfmt]
+args = ["--indent=4"]
+```
+
+`standard/repolint.toml`:
+
+```toml
+ignore = ["shellcheck"]
 ```
 
 ```console
 $ repolint check
 unexplained-suppression: An exception without a reason
- --> repolint.toml:2:1
+ --> repolint.toml:4:1
   |
-2 | ignore = ["oxfmt"]
+4 | ignore = ["oxfmt"]
   | ^^^^^^^^^^^^^^^^^^
   |
 help: Say after it, or on the line above, why the check is wrong here. Without a reason nobody dares to remove it.
 
 unexplained-suppression: An exception without a reason
-  --> repolint.toml:10:1
+  --> repolint.toml:12:1
    |
-10 | "drafts/*" = ["broken-path"]
+12 | "drafts/*" = ["broken-path"]
    | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
 help: Say after it, or on the line above, why the check is wrong here. Without a reason nobody dares to remove it.

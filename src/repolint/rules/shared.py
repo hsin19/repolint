@@ -1,4 +1,4 @@
-"""What the repositories that share this standard have in common: whole files, and settings among their own."""
+"""What the repositories that extend the same standard have in common: whole files, and settings among their own."""
 
 import json
 import re
@@ -11,12 +11,9 @@ from typing import Any
 from repolint.diagnostic import Diagnostic
 from repolint.parse import mapping, sequence
 from repolint.repository import Repository
-from repolint.rule import rule
-from repolint.rules.commands import command_file
+from repolint.rule import optional_rule
+from repolint.settings import shown
 
-HERE = Path(__file__).parent.parent
-COPIED, REQUIRED = HERE / "copied", HERE / "required"
-ORIGINALS = {path.relative_to(COPIED).as_posix(): path for path in COPIED.rglob("*") if path.is_file()}
 # A string, or a comment outside of one.
 JSON_COMMENT = re.compile(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', re.DOTALL)
 
@@ -47,9 +44,12 @@ def compiler_options(repo: Repository, file: PurePosixPath) -> dict[str, Any]:
     return options | mapping(config.get("compilerOptions"))
 
 
-def original(file: str) -> Path | None:
-    """What repolint brings for this file: for one place in the repository, or for that name anywhere."""
-    return ORIGINALS.get(file) or ORIGINALS.get(Path(file).name)
+def copies(repo: Repository, originals: Path) -> dict[str, Path]:
+    """The files that have an original: one in the same place, or at the top of the folder for that name anywhere."""
+    there = {path.relative_to(originals).as_posix(): path for path in originals.rglob("*") if path.is_file()}
+    return {
+        file: there.get(file) or there[Path(file).name] for file in repo.files if {file, Path(file).name} & set(there)
+    }
 
 
 def differences(required: dict[str, Any], actual: dict[str, Any], path: str = "") -> Iterator[str]:
@@ -65,58 +65,62 @@ def differences(required: dict[str, Any], actual: dict[str, Any], path: str = ""
             yield f"`{name}` has to be {json.dumps(value)}"
 
 
-@rule
-def drifted_file(repo: Repository) -> Iterator[Diagnostic]:
+@optional_rule
+def drifted_file(repo: Repository, originals: Path) -> Iterator[Diagnostic]:
     """
     ## What it does
-    Checks that the files repolint brings are the same in every repository that has them. They are `vite.shared.ts`,
-    `eslint.shared.js`, and `.github/repolint`, which runs repolint outside of CI.
+    Checks that a file which several repositories share is the same as its original.
 
     ## Why is this bad?
     A copy that was changed on its own is overwritten with the next version, and until then its repository
     follows other rules than the rest.
+
+    ## Options
+    - `originals`: the folder that has them. One at the top of it is for every file of that name, such as a config
+      that each package has. One in a folder of its own is for that place in the repository.
     """
-    for file in repo.files:
-        if (brought := original(file)) and repo.text(file) != brought.read_text(encoding="utf-8"):
+    for file, original in copies(repo, originals).items():
+        if repo.text(file) != original.read_text(encoding="utf-8"):
             yield Diagnostic(
-                "Not the copy that repolint brings",
+                "Not the same as the original",
                 file,
-                help="Change it in hsin19/repolint, for all of them. What only this repository needs goes in a file "
-                "of its own, on top of it.",
+                help=f"Change {shown(original)}, for all that have a copy. What only this repository needs goes in a "
+                "file of its own, on top of it.",
                 fixable=True,
             )
 
 
 @drifted_file.fixed_by
-def copy_files(repo: Repository, found: list[Diagnostic]) -> None:
-    for file in (each.file for each in found):
-        if brought := original(file):
-            shutil.copyfile(brought, file)
-            if brought.read_text(encoding="utf-8").startswith("#!"):
-                Path(file).chmod(0o755)
+def copy_files(repo: Repository, found: list[Diagnostic], originals: Path) -> None:
+    there = copies(repo, originals)
+    for each in found:
+        shutil.copyfile(there[each.file], each.file)
+        if there[each.file].read_text(encoding="utf-8").startswith("#!"):
+            Path(each.file).chmod(0o755)
 
 
-@rule
-def drifted_setting(repo: Repository) -> Iterator[Diagnostic]:
+@optional_rule
+def drifted_setting(repo: Repository, required: Path) -> Iterator[Diagnostic]:
     """
     ## What it does
-    Checks that ruff, mypy and the TypeScript compiler have the settings the repositories agreed on. A project may
-    have more. Only for a repository that runs its checks with `repolint run`.
+    Checks that ruff, mypy and the TypeScript compiler have the settings that several repositories agreed on. A
+    project may have more.
 
     ## Why is this bad?
     The same code passes in one repository and fails in the next.
+
+    ## Options
+    - `required`: the folder with the settings, those of a `[tool.*]` table in a `pyproject.toml` and those of the
+      compiler in a `tsconfig.json`. A project that does not have such a table is left alone.
     """
-    if not command_file(repo):
-        return
-    help = "The repositories agreed on it. Change it in hsin19/repolint, for all of them."
-    python = tools(repo, str(REQUIRED / "pyproject.toml"))
+    python, typescript = required / "pyproject.toml", required / "tsconfig.json"
+    settings = tools(repo, str(python))
     for file in repo.matching(r"(^|/)pyproject\.toml$"):
         configured = tools(repo, file)
-        required = {tool: settings for tool, settings in python.items() if tool in configured}
-        for difference in differences(required, configured):
-            yield Diagnostic(difference, file, help=help)
-    typescript = tsconfig((REQUIRED / "tsconfig.json").read_text())["compilerOptions"]
+        for difference in differences({name: settings[name] for name in settings if name in configured}, configured):
+            yield Diagnostic(difference, file, help=f"To change it for all of them, change {shown(python)}.")
+    options = mapping(tsconfig(repo.text(str(typescript))).get("compilerOptions"))
     for file in repo.matching(r"(^|/)tsconfig[^/]*\.json$"):
         if "compilerOptions" in tsconfig(repo.text(file)):
-            for difference in differences(typescript, compiler_options(repo, PurePosixPath(file))):
-                yield Diagnostic(difference, file, help=help)
+            for difference in differences(options, compiler_options(repo, PurePosixPath(file))):
+                yield Diagnostic(difference, file, help=f"To change it for all of them, change {shown(typescript)}.")

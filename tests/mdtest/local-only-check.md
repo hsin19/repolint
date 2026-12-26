@@ -70,8 +70,7 @@ Found 2 errors.
 
 ```yaml
 tasks:
-  check:slim:
-    - repolint run task lint repo
+  check: repolint run task lint repo
   repo: .github/repolint check
 ```
 
@@ -88,7 +87,7 @@ jobs:
 
 ```console
 $ repolint check --select local-only-check --output-format concise
-Taskfile.yml:4:3: local-only-check: No pull request runs `repo`
+Taskfile.yml:3:3: local-only-check: No pull request runs `repo`
 Found 1 error.
 [1]
 ```
@@ -99,8 +98,7 @@ Found 1 error.
 
 ```yaml
 tasks:
-  check:slim:
-    - repolint run task lint repo
+  check: repolint run task lint repo
   repo: .github/repolint check
 ```
 
@@ -119,13 +117,13 @@ jobs:
 
 ```console
 $ repolint check --select local-only-check --output-format concise
-Taskfile.yml:4:3: local-only-check: No pull request runs `repo`
+Taskfile.yml:3:3: local-only-check: No pull request runs `repo`
 Found 1 error.
 [1]
-$ sed -i.bak 's/task lint/task check:slim/' .github/workflows/check.yml
+$ sed -i.bak 's/task lint/task check/' .github/workflows/check.yml
 $ repolint check --select local-only-check
 All checks passed!
-$ sed -i.bak "s/task check:slim/task lint/; s/args: ''/args: check --ignore oxfmt/" .github/workflows/check.yml
+$ sed -i.bak "s/task check/task lint/; s/args: ''/args: check --ignore oxfmt/" .github/workflows/check.yml
 $ repolint check --select local-only-check
 All checks passed!
 ```
@@ -161,4 +159,87 @@ Found 1 error.
 $ sed -i.bak 's/check:slim/check/' .github/workflows/check.yml
 $ repolint check --select local-only-check,ci-only-check
 All checks passed!
+```
+
+## A check that calls another one and does more
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  check: repolint run task test docs:lint
+  test:
+    deps: [build]
+    cmds: [pytest]
+  build: docker build .
+```
+
+`docs:lint` comes from another file.
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - run: task build
+```
+
+```console
+$ repolint check --select local-only-check --output-format concise
+Taskfile.yml: local-only-check: No pull request runs `docs:lint`
+Taskfile.yml:3:3: local-only-check: No pull request runs `test`
+Found 2 errors.
+[1]
+```
+
+## Checks that call each other
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  check: task lint
+  lint: task check
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+```
+
+```console
+$ repolint check --select local-only-check
+All checks passed!
+```
+
+## Another command for all checks
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  verify: pytest
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+```
+
+`repolint.toml`:
+
+```toml
+[local-only-check]
+command = "verify"
+```
+
+```console
+$ repolint check --select local-only-check --output-format concise
+Taskfile.yml:2:3: local-only-check: No pull request runs `verify`
+Found 1 error.
+[1]
 ```

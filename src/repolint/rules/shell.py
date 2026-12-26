@@ -3,7 +3,7 @@
 import json
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
@@ -13,7 +13,6 @@ from repolint.repository import Repository, Stop, run
 from repolint.rule import rule
 
 SHELLCHECK = ("shellcheck", "--format=json1", "--external-sources", "--source-path=SCRIPTDIR")
-SHFMT = ("shfmt", "--indent=4", "--case-indent", "--binary-next-line")
 SHEBANG = re.compile(r"#!.*(?:/|env )(?:ba)?sh\s")
 UNBRACED = re.compile(r"(?<!\\)\$[A-Za-z_][A-Za-z0-9_]*(?=[^\x00-\x7f])")
 
@@ -68,17 +67,21 @@ def shellcheck(repo: Repository) -> Iterator[Diagnostic]:
 
 
 @rule
-def shfmt(repo: Repository) -> Iterator[Diagnostic]:
+def shfmt(repo: Repository, args: Sequence[str] = ()) -> Iterator[Diagnostic]:
     """
     ## What it does
     Checks the layout of shell scripts with [shfmt](https://github.com/mvdan/sh).
 
     ## Why is this bad?
     When layout is not decided once, every change can carry a few lines of it, which hide what changed.
+
+    ## Options
+    - `args`: the flags for the layout, such as `["--indent=4"]`. Without them shfmt goes by an `.editorconfig`, or
+      indents with tabs.
     """
     if not (files := scripts(repo)):
         return
-    done = run(*SHFMT, "--list", *files)
+    done = run("shfmt", *args, "--list", *files)
     broken = re.findall(r"^(.+?):(\d+):(\d+): (.+)$", done.stderr, re.MULTILINE)
     if done.returncode and not done.stdout and not broken:
         raise Stop(f"shfmt failed: {done.stderr.strip()}")
@@ -89,8 +92,8 @@ def shfmt(repo: Repository) -> Iterator[Diagnostic]:
 
 
 @shfmt.fixed_by
-def format_scripts(repo: Repository, found: list[Diagnostic]) -> None:
-    run(*SHFMT, "--write", *(each.file for each in found))
+def format_scripts(repo: Repository, found: list[Diagnostic], args: Sequence[str] = ()) -> None:
+    run("shfmt", *args, "--write", *(each.file for each in found))
 
 
 @rule

@@ -1,5 +1,13 @@
 # `missing-command`
 
+`repolint.toml`:
+
+```toml
+[missing-command.commands]
+check = "It is for before a pull request."
+fix = "It repairs what can be repaired."
+```
+
 ## A Taskfile that lacks one
 
 `Taskfile.yml`:
@@ -9,9 +17,7 @@ version: '3'
 
 tasks:
   check:
-    - task: check:slim
-  check:slim:
-    - repolint run task lint test
+    - ruff check
 ```
 
 ```console
@@ -24,19 +30,19 @@ Found 1 error.
 [1]
 ```
 
-## A package that lacks two
+## A package that lacks both
 
 `package.json`:
 
 ```json
-{ "scripts": { "check": "repolint run \"pnpm run\" lint" } }
+{ "name": "shop" }
 ```
 
 ```console
 $ repolint check --select missing-command
-missing-command: There is no `check:slim`
+missing-command: There is no `check`
  --> package.json
-help: It is for after every change: all of `check` but the end-to-end tests.
+help: It is for before a pull request.
 
 missing-command: There is no `fix`
  --> package.json
@@ -46,36 +52,12 @@ Found 2 errors.
 [1]
 ```
 
-## A package that lacks the middle one
-
-`package.json`:
-
-```json
-{ "scripts": { "check:slim": "repolint run \"pnpm run\" lint", "fix": "pnpm run lint --fix" } }
-```
-
-```console
-$ repolint check --select missing-command
-missing-command: There is no `check`
- --> package.json
-help: It is for before a pull request: all that CI runs.
-
-Found 1 error.
-[1]
-```
-
 ## A package that has them
 
 `package.json`:
 
 ```json
-{
-  "scripts": {
-    "check:slim": "repolint run \"pnpm run\" lint",
-    "check": "pnpm run check:slim && pnpm run test:e2e",
-    "fix": "pnpm run lint --fix"
-  }
-}
+{ "scripts": { "check": "eslint .", "fix": "eslint . --fix" } }
 ```
 
 ```console
@@ -83,15 +65,36 @@ $ repolint check --select missing-command
 All checks passed!
 ```
 
-## A repository with habits of its own
+## A Taskfile next to a package
+
+The commands are in the one that has more of them.
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  deploy: docker compose up
+```
 
 `package.json`:
 
 ```json
-{ "scripts": { "test": "vitest" } }
+{ "scripts": { "check": "eslint ." } }
 ```
 
 ```console
+$ repolint check --select missing-command --output-format concise
+package.json: missing-command: There is no `fix`
+Found 1 error.
+[1]
+```
+
+## No such file, or a broken one
+
+```console
+$ repolint check --select missing-command
+All checks passed!
+$ echo 'tasks: [' > Taskfile.yml
 $ repolint check --select missing-command
 All checks passed!
 ```

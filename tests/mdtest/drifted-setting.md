@@ -1,5 +1,40 @@
 # `drifted-setting`
 
+`repolint.toml`:
+
+```toml
+[drifted-setting]
+required = "shared"
+```
+
+`shared/pyproject.toml`:
+
+```toml
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "PT", "DTZ"]
+ignore = ["RUF001"]
+
+[tool.mypy]
+strict = true
+enable_error_code = ["exhaustive-match", "unused-awaitable"]
+```
+
+`shared/tsconfig.json`:
+
+```json
+{
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true
+  }
+}
+```
+
 `strict/pyproject.toml`:
 
 ```toml
@@ -7,8 +42,8 @@
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "UP", "B", "SIM", "I", "N", "RUF", "PT", "DTZ", "ANN"]
-ignore = ["RUF001", "RUF002", "RUF003", "E731"]
+select = ["E", "F", "PT", "DTZ", "ANN"]
+ignore = ["RUF001", "E731"]
 
 [tool.ruff.format]
 quote-style = "single"
@@ -21,8 +56,8 @@ quote-style = "single"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "UP", "B", "SIM", "I", "N", "RUF"]
-ignore = ["RUF001", "RUF002", "RUF003"]
+select = ["E", "F"]
+ignore = ["RUF001"]
 
 [tool.mypy]
 strict = true
@@ -75,62 +110,48 @@ enable_error_code = ["exhaustive-match"]
 
 ```toml
 [tool.mypy]
-enable_error_code = ["exhaustive-match", "ignore-without-code", "unused-awaitable"]
-```
-
-`Taskfile.yml`:
-
-```yaml
-tasks:
-  check:slim: repolint run task lint
+enable_error_code = ["exhaustive-match", "unused-awaitable"]
 ```
 
 ```console
 $ repolint check --select drifted-setting
-drifted-setting: `mypy.enable_error_code` lacks ignore-without-code, unused-awaitable
+drifted-setting: `mypy.enable_error_code` lacks unused-awaitable
  --> loose/pyproject.toml
-help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
+help: To change it for all of them, change shared/pyproject.toml.
 
 drifted-setting: `ruff.line-length` has to be 120
  --> loose/pyproject.toml
-help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
+help: To change it for all of them, change shared/pyproject.toml.
 
 drifted-setting: `ruff.lint.select` lacks PT, DTZ
  --> loose/pyproject.toml
-help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
+help: To change it for all of them, change shared/pyproject.toml.
 
 drifted-setting: `mypy.strict` has to be true
  --> pyproject.toml
-help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
+help: To change it for all of them, change shared/pyproject.toml.
 
 drifted-setting: `strict` has to be true
  --> tsconfig.json
-help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
+help: To change it for all of them, change shared/tsconfig.json.
 
 drifted-setting: `erasableSyntaxOnly` has to be true
  --> web/tsconfig.worker.json
-help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
+help: To change it for all of them, change shared/tsconfig.json.
 
 drifted-setting: `noUncheckedIndexedAccess` has to be true
  --> web/tsconfig.worker.json
-help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
+help: To change it for all of them, change shared/tsconfig.json.
 
 drifted-setting: `verbatimModuleSyntax` has to be true
  --> web/tsconfig.worker.json
-help: The repositories agreed on it. Change it in hsin19/repolint, for all of them.
+help: To change it for all of them, change shared/tsconfig.json.
 
 Found 8 errors.
 [1]
 ```
 
 ## A project that says something else in their place
-
-`Taskfile.yml`:
-
-```yaml
-tasks:
-  check:slim: repolint run task lint
-```
 
 `strict/pyproject.toml`:
 
@@ -162,11 +183,11 @@ lint = { select = "ALL", ignore = [] }
 ```console
 $ repolint check --select drifted-setting --output-format concise
 loose/pyproject.toml: drifted-setting: `ruff.line-length` has to be 120
-loose/pyproject.toml: drifted-setting: `ruff.lint.ignore` lacks RUF001, RUF002, RUF003
-loose/pyproject.toml: drifted-setting: `ruff.lint.select` lacks E, W, F, UP, B, SIM, I, N, RUF, PT, DTZ
+loose/pyproject.toml: drifted-setting: `ruff.lint.ignore` lacks RUF001
+loose/pyproject.toml: drifted-setting: `ruff.lint.select` lacks E, F, PT, DTZ
 strict/pyproject.toml: drifted-setting: `ruff.line-length` has to be 120
-strict/pyproject.toml: drifted-setting: `ruff.lint.ignore` lacks RUF001, RUF002, RUF003
-strict/pyproject.toml: drifted-setting: `ruff.lint.select` lacks E, W, F, UP, B, SIM, I, N, RUF, PT, DTZ
+strict/pyproject.toml: drifted-setting: `ruff.lint.ignore` lacks RUF001
+strict/pyproject.toml: drifted-setting: `ruff.lint.select` lacks E, F, PT, DTZ
 web/tsconfig.json: drifted-setting: `erasableSyntaxOnly` has to be true
 web/tsconfig.json: drifted-setting: `noUncheckedIndexedAccess` has to be true
 web/tsconfig.json: drifted-setting: `strict` has to be true
@@ -179,9 +200,17 @@ Found 14 errors.
 [1]
 ```
 
-## A repository with habits of its own
+## A folder that has settings for one tool only
 
 ```console
+$ rm shared/pyproject.toml
+$ repolint check --select drifted-setting --output-format concise
+web/tsconfig.worker.json: drifted-setting: `erasableSyntaxOnly` has to be true
+web/tsconfig.worker.json: drifted-setting: `noUncheckedIndexedAccess` has to be true
+web/tsconfig.worker.json: drifted-setting: `verbatimModuleSyntax` has to be true
+Found 3 errors.
+[1]
+$ rm -r shared && mkdir shared
 $ repolint check --select drifted-setting
 All checks passed!
 ```

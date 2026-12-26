@@ -1,20 +1,16 @@
-"""What a repository leaves out: in repolint.toml, or in a comment next to what a rule finds."""
+"""What a repository leaves out of what the rules find: in repolint.toml, or in a comment next to it."""
 
 import re
-import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from fnmatch import fnmatchcase
 from glob import escape
-from typing import Any
 
 from repolint.diagnostic import Diagnostic
-from repolint.parse import mapping, place, prose
-from repolint.repository import Repository, Stop
+from repolint.parse import prose
+from repolint.repository import Repository
 from repolint.rule import RULES
 
-FILE = "repolint.toml"
-SETTINGS = ("select", "ignore", "per-file-ignores")
 UNUSED = "unused-suppression"
 COMMENT = re.compile(r"(?:#|//|/\*|<!--|--|;)\s*(repolint: (file-)?ignore\[([^\]]*)\])")
 CODE = re.compile(r"`[^`]*`")
@@ -31,6 +27,8 @@ class Suppression:
     pattern: str
     target: int | None = None
     used: set[str] = field(default_factory=set)
+    # From a file that this repository extends.
+    inherited: bool = False
 
     def covers(self, found: Diagnostic) -> bool:
         return (
@@ -38,48 +36,6 @@ class Suppression:
             and fnmatchcase(found.file, self.pattern)
             and (self.target is None or self.target == found.line)
         )
-
-
-@dataclass
-class Settings:
-    """What repolint.toml says, put together with the command line, which wins."""
-
-    rules: list[str]
-    suppressions: list[Suppression]
-
-
-def known(names: Any, where: str) -> set[str]:
-    if not isinstance(names, list):
-        raise Stop(f"{where} has to be a list of rules")
-    for name in names:
-        if str(name) not in RULES:
-            raise Stop(f"{where}: there is no rule `{name}`; `repolint rule` lists them all")
-    return set(names)
-
-
-def read_settings(repo: Repository, select: list[str], ignore: list[str]) -> Settings:
-    text = repo.text(FILE)
-    try:
-        said = tomllib.loads(text)
-    except tomllib.TOMLDecodeError as broken:
-        raise Stop(f"{FILE} is not valid: {broken}") from None
-    if unknown := [name for name in said if name not in SETTINGS]:
-        raise Stop(f"{FILE}: there is no setting `{unknown[0]}`, only {', '.join(SETTINGS)}")
-
-    chosen = known(said.get("select", list(RULES)), f"{FILE}: select") - known(
-        said.get("ignore", []), f"{FILE}: ignore"
-    )
-    chosen = (known(select, "--select") or chosen) - known(ignore, "--ignore")
-    suppressions = []
-    ignores = said.get("per-file-ignores", {})
-    if ignores != mapping(ignores):
-        raise Stop(f"{FILE}: per-file-ignores has to be a table, with a list of rules for each pattern")
-    for pattern, names in ignores.items():
-        rules = sorted(known(names, f"{FILE}: `{pattern}`"))
-        found = re.search(rf"""^\s*(["']?{re.escape(pattern)}["']?)\s*=""", text, re.MULTILINE)
-        line, column = place(text, found.start(1)) if found else (0, 1)
-        suppressions.append(Suppression(FILE, line, column, len(found[1]) if found else 1, rules, pattern))
-    return Settings([name for name in RULES if name in chosen], suppressions)
 
 
 def comments(repo: Repository) -> Iterator[Suppression]:
@@ -100,9 +56,11 @@ def comments(repo: Repository) -> Iterator[Suppression]:
                 yield Suppression(file, number, column, width, rules, escape(file), target)
 
 
-def suppress(repo: Repository, settings: Settings, found: list[Diagnostic]) -> list[Diagnostic]:
-    """What is left of the findings, and the suppressions that left nothing out."""
-    suppressions = [*settings.suppressions, *comments(repo)]
+def suppress(
+    repo: Repository, rules: set[str], suppressions: list[Suppression], found: list[Diagnostic]
+) -> list[Diagnostic]:
+    """What is left of the findings of these rules, and the suppressions that left nothing out."""
+    suppressions = [*suppressions, *comments(repo)]
 
     def left(findings: list[Diagnostic]) -> Iterator[Diagnostic]:
         for each in findings:
@@ -114,9 +72,9 @@ def suppress(repo: Repository, settings: Settings, found: list[Diagnostic]) -> l
 
     kept = list(left(found))
     unused = []
-    for each in suppressions if UNUSED in settings.rules else []:
+    for each in suppressions if UNUSED in rules else []:
         for name in each.rules:
-            if name in each.used or name == UNUSED or (name in RULES and name not in settings.rules):
+            if each.inherited or name in each.used or name == UNUSED or (name in RULES and name not in rules):
                 continue
             message = f"`{name}` finds nothing here" if name in RULES else f"There is no rule `{name}`"
             unused.append(Diagnostic(message, each.file, each.line, each.column, each.width, "Remove it.", rule=UNUSED))

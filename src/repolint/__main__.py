@@ -12,31 +12,35 @@ from repolint.diagnostic import FORMATS, Diagnostic
 from repolint.repository import Repository, Stop, run
 from repolint.rule import RULES
 from repolint.run import LIMIT, run_checks
-from repolint.suppression import read_settings, suppress
+from repolint.settings import Settings, read_settings
+from repolint.suppression import suppress
 
 
 def names(text: str) -> list[str]:
     return [name for name in text.split(",") if name]
 
 
-def lint(select: list[str], ignore: list[str]) -> list[Diagnostic]:
+def lint(select: list[str], ignore: list[str]) -> tuple[Settings, list[Diagnostic]]:
     repo = Repository()
     settings = read_settings(repo, select, ignore)
     # Most of the time goes into other programs, which run at the same time.
     with ThreadPoolExecutor(max(1, len(settings.rules))) as pool:
         batches = pool.map(
-            lambda name: [replace(each, rule=name) for each in RULES[name].check(repo)],
+            lambda name: [
+                replace(each, rule=name) for each in RULES[name].check(repo, **settings.options.get(name, {}))
+            ],
             settings.rules,
         )
         found = [each for batch in batches for each in batch]
-    return sorted(suppress(repo, settings, found), key=lambda each: each.order)
+    left = suppress(repo, settings.rules, settings.suppressions, found)
+    return settings, sorted(left, key=lambda each: each.order)
 
 
-def repair(found: list[Diagnostic]) -> None:
+def repair(settings: Settings, found: list[Diagnostic]) -> None:
     repo = Repository()
     for name, each in RULES.items():
         if each.fix and (its := [one for one in found if one.rule == name and one.fixable]):
-            each.fix(repo, its)
+            each.fix(repo, its, **settings.options.get(name, {}))
 
 
 def check(fix: bool, select: list[str], ignore: list[str], output: str) -> int:
@@ -47,13 +51,14 @@ def check(fix: bool, select: list[str], ignore: list[str], output: str) -> int:
         raise Stop("this is not a git repository")
     os.chdir(top)
 
-    found = lint(select, ignore)
+    settings, found = lint(select, ignore)
     total = len(found)
     if fix:
         # What one fix writes can still be wrong for another rule, so go on until nothing changes.
         while any(each.fixable for each in found):
-            repair(found)
-            before, found = found, lint(select, ignore)
+            repair(settings, found)
+            before = found
+            settings, found = lint(select, ignore)
             if found == before:
                 break
         total = max(total, len(found))
@@ -77,12 +82,13 @@ def explain(name: str) -> int:
     if not name:
         width = max(map(len, RULES))
         for each in sorted(RULES):
-            print(f"{each:{width}}  {RULES[each].summary}")
+            print(f"{each:{width}}  {RULES[each].summary}{'' if RULES[each].default else ' (off by default)'}")
         return 0
     if name not in RULES:
         raise Stop(f"there is no rule `{name}`; `repolint rule` lists them all")
     fixable = "Fix is available.\n\n" if RULES[name].fix else ""
-    print(f"# {name}\n\n{fixable}{RULES[name].explanation}")
+    off = "" if RULES[name].default else "Off by default: `extend-select` in `repolint.toml` turns it on.\n\n"
+    print(f"# {name}\n\n{fixable}{off}{RULES[name].explanation}")
     return 0
 
 

@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from repolint.diagnostic import Diagnostic
 from repolint.repository import Repository
 from repolint.rule import rule
-from repolint.suppression import FILE
+from repolint.settings import own_file
 
 NAMES = r"[\w@/-]+(?:, ?[\w@/-]+)*"
 SUPPRESSION = re.compile(
@@ -31,15 +31,20 @@ WHY = "Say after it, or on the line above, why the check is wrong here. Without 
 
 
 def settings_without_reason(repo: Repository) -> Iterator[Diagnostic]:
-    """The exceptions in repolint.toml: each setting needs a comment above it or in it."""
-    lines = repo.text(FILE).split("\n")
+    """The exceptions in repolint.toml: each needs a comment above it or in it."""
+    file = own_file(repo)
+    lines = repo.text(file).split("\n")
+    table = ""
     for number, line in enumerate(lines):
-        if not re.match(r"""\s*(?!select\b)(?:[\w-]+|"[^"]+"|'[^']+')\s*=""", line):
+        if header := re.match(r"\s*\[\s*(.+?)\s*\]", line):
+            table = header[1]
+        exception = r"(ignore|per-file-ignores)" if not table else r"""([\w-]+|"[^"]+"|'[^']+')"""
+        if table not in ("", "per-file-ignores") or not re.match(rf"\s*{exception}\s*=", line):
             continue
         end = next((n for n in range(number, len(lines)) if "]" in lines[n]), number)
         above = lines[number - 1] if number else ""
         if not COMMENT.match(above) and not any("#" in each for each in lines[number : end + 1]):
-            yield Diagnostic("An exception without a reason", FILE, number + 1, 1, len(line), WHY)
+            yield Diagnostic("An exception without a reason", file, number + 1, 1, len(line), WHY)
 
 
 @rule
