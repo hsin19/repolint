@@ -9,24 +9,17 @@ from pathlib import Path
 from typing import Any
 
 from repolint.diagnostic import Diagnostic
-from repolint.parse import Text
+from repolint.parse import Text, mapping, sequence, text_of
 from repolint.repository import Repository, run
 from repolint.rule import rule
 
 WORKFLOW = r"^\.github/workflows/[^/]+\.ya?ml$"
 ACTION = r"^\.github/.+\.ya?ml$|(^|/)action\.ya?ml$"
-USES = re.compile(r"^(\s*(?:- )?uses: )(\S+)(.*)")
+# An action as a line of YAML has it, up to the end of the line.
+USED = re.compile(r"""(["']?)([^\s"',}]+)\1\s*(?:#.*)?""")
 COMMIT = re.compile(r"@[0-9a-f]{40}$")
-PINNED = re.compile(r"\S+@[0-9a-f]{40} # v?\d")
+PINNED = re.compile(r"""["']?\S+@[0-9a-f]{40}["']? # v?\d""")
 RELEASE = re.compile(r"refs/tags/(v?\d+(?:\.\d+)*)(?:\^\{\})?")
-
-
-def mapping(value: Any) -> dict[Any, Any]:
-    return value if isinstance(value, dict) else {}
-
-
-def sequence(value: Any) -> list[Any]:
-    return value if isinstance(value, list) else []
 
 
 def steps(repo: Repository, file: str) -> Iterator[dict[Any, Any]]:
@@ -46,8 +39,9 @@ def on_pull_request(repo: Repository) -> set[str]:
     """The workflows that a pull request runs, and what those call in turn."""
     todo = []
     for file in repo.matching(WORKFLOW):
-        triggers = mapping(repo.yaml(file)).get("on", "")
-        if {"pull_request", "pull_request_target"} & ({triggers} if isinstance(triggers, str) else set(triggers)):
+        triggers = mapping(repo.yaml(file)).get("on")
+        names = map(text_of, triggers if isinstance(triggers, (dict, list)) else [triggers])
+        if {"pull_request", "pull_request_target"}.intersection(names):
             todo.append(file)
     reached: set[str] = set()
     while todo:
@@ -82,11 +76,11 @@ def actionlint(repo: Repository) -> Iterator[Diagnostic]:
     if not repo.matching(WORKFLOW):
         return
     # Not pyflakes: whether it runs would depend on the computer.
-    done = run("actionlint", "-no-color", "-pyflakes=", "-format", "{{json .}}")
-    for each in json.loads(done.stdout or "[]"):
+    for each in json.loads(run("actionlint", "-no-color", "-pyflakes=", "-format", "{{json .}}").stdout):
         width = each["end_column"] - each["column"] + 1
         message = f"{each['message']} [{each['kind']}]"
-        yield Diagnostic(message, each["filepath"], each["line"], each["column"], width)
+        # A file that is no YAML has its mistake in column 0.
+        yield Diagnostic(message, each["filepath"], each["line"], max(1, each["column"]), width)
 
 
 @rule
@@ -112,19 +106,19 @@ def unpinned_action(repo: Repository) -> Iterator[Diagnostic]:
     """
     own = ("./", "docker://", f"{owner(repo)}/")
     for file in repo.matching(ACTION):
-        for number, line in enumerate(repo.text(file).split("\n"), 1):
-            found = USES.match(line)
-            if not found or found[2].startswith(own) or PINNED.match(line, found.start(2)):
+        lines = repo.text(file).split("\n")
+        for used in uses(repo, file):
+            if used.startswith(own) or PINNED.match(lines[used.line - 1], used.column - 1):
                 continue
-            message = f"`{found[2]}` is not pinned to a commit"
+            message = f"`{used}` is not pinned to a commit"
             help = (
                 "A tag can be moved to other code, which then runs with this repository's secrets. Write "
                 "`<action>@<commit> # v<version>`; Dependabot updates both."
             )
-            if COMMIT.search(found[2]):
+            if COMMIT.search(used):
                 message = "This commit does not say which version it is"
                 help = "Add `# v<version>`, which is what people read. Dependabot updates it with the commit."
-            yield Diagnostic(message, file, number, found.start(2) + 1, len(found[2]), help, fixable=True)
+            yield Diagnostic(message, file, used.line, used.column, len(used), help, fixable=True)
 
 
 def newest(used: str) -> str | None:
@@ -149,13 +143,15 @@ def newest(used: str) -> str | None:
 @unpinned_action.fixed_by
 def pin(repo: Repository, found: list[Diagnostic]) -> None:
     lines = {each.file: repo.text(each.file).split("\n") for each in found}
-    wanted = {(each.file, each.line): lines[each.file][each.line - 1][each.column - 1 :].split()[0] for each in found}
+    places = {}
+    for each in found:
+        if used := USED.fullmatch(lines[each.file][each.line - 1], each.column - 1):
+            places[each.file, each.line - 1, each.column - 1] = used[2]
     with ThreadPoolExecutor() as pool:
-        pins = dict(zip(wanted, pool.map(newest, wanted.values()), strict=True))
-    for (file, number), pinned in pins.items():
-        if pinned and (used := USES.match(lines[file][number - 1])):
-            lines[file][number - 1] = used[1] + pinned
-            Path(file).write_text("\n".join(lines[file]), encoding="utf-8")
+        for (file, line, column), pinned in zip(places, pool.map(newest, places.values()), strict=True):
+            if pinned:
+                lines[file][line] = lines[file][line][:column] + pinned
+                Path(file).write_text("\n".join(lines[file]), encoding="utf-8")
 
 
 @rule

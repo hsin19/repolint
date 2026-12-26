@@ -3,6 +3,7 @@
 import argparse
 import os
 import sys
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 
@@ -119,6 +120,11 @@ def main() -> None:
                 status = run_checks(given.runner, given.checks, given.warn_after)
     except Stop as stopped:
         print(f"repolint: {stopped}", file=sys.stderr)
+        status = 2
+    except Exception:
+        # Python would end with 1, which here says that a rule found something.
+        traceback.print_exc()
+        print("repolint: this is a bug, report it at https://github.com/hsin19/repolint/issues", file=sys.stderr)
         status = 2
     sys.exit(status)
 

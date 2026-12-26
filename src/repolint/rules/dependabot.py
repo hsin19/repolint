@@ -8,9 +8,10 @@ from fnmatch import fnmatchcase
 from typing import Any
 
 from repolint.diagnostic import Diagnostic
+from repolint.parse import mapping, sequence, text_of
 from repolint.repository import Repository
 from repolint.rule import rule
-from repolint.rules.workflows import WORKFLOW, mapping, on_pull_request, sequence, uses
+from repolint.rules.workflows import WORKFLOW, on_pull_request, uses
 
 FILE = ".github/dependabot.yml"
 VERSION, SECURITY = "version-updates", "security-updates"
@@ -26,9 +27,10 @@ def group_of(update: dict[Any, Any], name: str, kind: str) -> str:
     """The group that an update of `name` ends up in: the first that takes it."""
 
     def names(group: dict[Any, Any], key: str) -> bool:
-        return any(fnmatchcase(name, pattern) for pattern in sequence(group.get(key)))
+        return any(fnmatchcase(name, text_of(pattern)) for pattern in sequence(group.get(key)))
 
-    for title, group in mapping(update.get("groups")).items():
+    for title, said in mapping(update.get("groups")).items():
+        group = mapping(said)
         takes = names(group, "patterns") or "patterns" not in group
         if group.get("applies-to", VERSION) == kind and takes and not names(group, "exclude-patterns"):
             return str(title)
@@ -105,13 +107,15 @@ def automerged_security_update(repo: Repository) -> Iterator[Diagnostic]:
         # Dependabot has no security updates for images.
         if str(update.get("package-ecosystem", "")).startswith("docker"):
             continue
-        for title, group in mapping(update.get("groups")).items():
+        for title, said in mapping(update.get("groups")).items():
+            group = mapping(said)
             if not title.endswith("-manual") or group.get("applies-to", VERSION) != VERSION:
                 continue
-            for pattern in sequence(group.get("patterns")) or [title]:
+            for pattern in map(text_of, sequence(group.get("patterns")) or [title]):
                 if not group_of(update, pattern, SECURITY).endswith("-manual"):
+                    what = f" of `{pattern}`" if "patterns" in group else ""
                     yield Diagnostic(
-                        f"`{title}` holds back version updates of `{pattern}`, but not security updates",
+                        f"`{title}` holds back version updates{what}, but not security updates",
                         FILE,
                         pattern.line,
                         pattern.column,

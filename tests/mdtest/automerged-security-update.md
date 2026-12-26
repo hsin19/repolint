@@ -52,6 +52,40 @@ Found 1 error.
 [1]
 ```
 
+## A group that says no names
+
+It takes every update of its kind.
+
+`.github/dependabot.yml`:
+
+```yaml
+updates:
+  - package-ecosystem: npm
+    groups:
+      major-manual:
+        update-types: ['major']
+  - package-ecosystem: uv
+    groups:
+      major-manual:
+        update-types: ['major']
+      security-manual:
+        applies-to: security-updates
+```
+
+```console
+$ repolint check --select automerged-security-update
+automerged-security-update: `major-manual` holds back version updates, but not security updates
+ --> .github/dependabot.yml:4:7
+  |
+4 |       major-manual:
+  |       ^^^^^^^^^^^^
+  |
+help: A group is about version updates unless it says otherwise, so these are merged unseen. Add one with `applies-to: security-updates` and the same patterns, whose name ends in `-manual` too.
+
+Found 1 error.
+[1]
+```
+
 ## A repository that merges its updates by hand
 
 `.github/dependabot.yml`:

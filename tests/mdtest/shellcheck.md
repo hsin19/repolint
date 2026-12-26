@@ -85,3 +85,36 @@ echo $1
 $ repolint check --select shellcheck
 All checks passed!
 ```
+
+## A finding of more than one line
+
+`run.sh`:
+
+```bash
+#!/bin/bash
+echo $(
+    ls
+)
+```
+
+```console
+$ repolint check --select shellcheck
+shellcheck: SC2005 Useless echo? Instead of 'echo $(cmd)', just use 'cmd'.
+ --> run.sh:2:6
+  |
+2 | echo $(
+  |      ^
+  |
+help: https://www.shellcheck.net/wiki/SC2005
+
+shellcheck: SC2046 Quote this to prevent word splitting.
+ --> run.sh:2:6
+  |
+2 | echo $(
+  |      ^
+  |
+help: https://www.shellcheck.net/wiki/SC2046
+
+Found 2 errors.
+[1]
+```

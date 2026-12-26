@@ -1,0 +1,131 @@
+# The files that repolint looks at
+
+## Those that git has, or would add
+
+`.gitignore`:
+
+```text
+/build/
+```
+
+`build/notes.md`:
+
+```markdown
+[gone](gone.md)
+```
+
+`added.md`:
+
+```markdown
+[gone](gone.md)
+```
+
+`new.md`:
+
+```markdown
+[gone](gone.md)
+```
+
+`deleted.md`:
+
+```markdown
+[gone](gone.md)
+```
+
+```console
+$ git add added.md deleted.md && rm deleted.md && ln -s added.md link.md
+$ repolint check --select broken-path --output-format concise
+added.md:1:8: broken-path: `gone.md` is not there
+new.md:1:8: broken-path: `gone.md` is not there
+Found 2 errors.
+[1]
+```
+
+## None at all
+
+```console
+$ repolint check
+All checks passed!
+```
+
+## Broken ones
+
+The tool that a file belongs to reports it. The other rules take what they cannot read as not said.
+
+`.github/workflows/broken.yml`:
+
+```yaml
+on: pull_request
+jobs: [
+```
+
+`.github/workflows/empty.yml`:
+
+```yaml
+
+```
+
+`.github/workflows/odd.yml`:
+
+```yaml
+on: [{ pull_request: null }, pull_request]
+jobs:
+  list: [runs-on]
+  step:
+    runs-on: ubuntu-latest
+    steps: { uses: someone/tool@v1 }
+  steps:
+    runs-on: ubuntu-latest
+    steps:
+      - text
+      - uses: [someone/tool@v1]
+      - run: { task: lint }
+  ? [a, b]
+  : c
+```
+
+`.github/dependabot.yml`:
+
+```yaml
+updates:
+  - text
+  - package-ecosystem: github-actions
+    groups:
+      text: text
+      list-manual: [text]
+      odd-manual:
+        patterns: [{ a: b }]
+```
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  check:slim: repolint run task 'lint
+  check: 3
+  fix:
+```
+
+`pyproject.toml`:
+
+```toml
+[tool.ruff
+```
+
+`tsconfig.json`:
+
+```json
+{ "compilerOptions": {
+```
+
+```console
+$ repolint check --ignore actionlint,oxfmt --output-format concise
+.github/workflows/odd.yml:4:3: missing-timeout: Job `step` has no `timeout-minutes`
+.github/workflows/odd.yml:7:3: missing-timeout: Job `steps` has no `timeout-minutes`
+Found 2 errors.
+[1]
+$ repolint check --select actionlint,oxfmt --output-format concise | grep broken
+.github/workflows/broken.yml:2:1: actionlint: could not parse as YAML: did not find expected node content [syntax-check]
+.github/workflows/broken.yml:3:1: oxfmt: Syntax error: expected a node
+[1]
+```

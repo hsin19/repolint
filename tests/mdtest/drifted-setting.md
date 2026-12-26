@@ -96,6 +96,62 @@ Found 6 errors.
 [1]
 ```
 
+## A project that says something else in their place
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  check:slim: repolint run task lint
+```
+
+`strict/pyproject.toml`:
+
+```toml
+[tool]
+ruff = 3
+```
+
+`loose/pyproject.toml`:
+
+```toml
+[tool.ruff]
+line-length = "120"
+lint = { select = "ALL", ignore = [] }
+```
+
+`web/tsconfig.json`:
+
+```json
+{ "extends": { "a": "b" }, "compilerOptions": true }
+```
+
+`web/tsconfig.worker.json`:
+
+```json
+{ "extends": "./nothing.json", "compilerOptions": { "strict": "yes" } }
+```
+
+```console
+$ repolint check --select drifted-setting --output-format concise
+loose/pyproject.toml: drifted-setting: `ruff.line-length` has to be 120
+loose/pyproject.toml: drifted-setting: `ruff.lint.ignore` lacks RUF001, RUF002, RUF003
+loose/pyproject.toml: drifted-setting: `ruff.lint.select` lacks E, W, F, UP, B, SIM, I, N, RUF, PT, DTZ
+strict/pyproject.toml: drifted-setting: `ruff.line-length` has to be 120
+strict/pyproject.toml: drifted-setting: `ruff.lint.ignore` lacks RUF001, RUF002, RUF003
+strict/pyproject.toml: drifted-setting: `ruff.lint.select` lacks E, W, F, UP, B, SIM, I, N, RUF, PT, DTZ
+web/tsconfig.json: drifted-setting: `erasableSyntaxOnly` has to be true
+web/tsconfig.json: drifted-setting: `noUncheckedIndexedAccess` has to be true
+web/tsconfig.json: drifted-setting: `strict` has to be true
+web/tsconfig.json: drifted-setting: `verbatimModuleSyntax` has to be true
+web/tsconfig.worker.json: drifted-setting: `erasableSyntaxOnly` has to be true
+web/tsconfig.worker.json: drifted-setting: `noUncheckedIndexedAccess` has to be true
+web/tsconfig.worker.json: drifted-setting: `strict` has to be true
+web/tsconfig.worker.json: drifted-setting: `verbatimModuleSyntax` has to be true
+Found 14 errors.
+[1]
+```
+
 ## A repository with habits of its own
 
 ```console

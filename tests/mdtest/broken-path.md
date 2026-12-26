@@ -124,13 +124,13 @@ All checks passed!
 
 ## What only looks like a path
 
-A placeholder, a name with a slash, a command, and everything in a code block.
+A placeholder, a name with a slash or without, a command, and everything in a code block.
 
 `README.md`:
 
 ````markdown
 `scripts/<name>.sh`, `scripts/*.sh`, `scripts/...`, `docs/setup`, `scripts/run.sh --all`, `owner/repository`,
-`application/json`, `images/postgres:18`, [placeholder](address)
+`application/json`, `images/postgres:18`, `scripts`, `setup.md`, [placeholder](address)
 
 ```bash
 cat docs/nothing.md
@@ -141,6 +141,14 @@ cat docs/nothing.md
    ```markdown
    [x](docs/nothing.md)
    ```
+
+~~~~markdown
+```bash
+~~~
+[x](docs/nothing.md)
+~~~~ not the end
+[x](docs/nothing.md)
+~~~~~
 ````
 
 ```console

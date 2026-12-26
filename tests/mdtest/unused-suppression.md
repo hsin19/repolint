@@ -16,6 +16,9 @@ See [the setup](docs/setup.md).
 "docs/*" = ["broken-path"]
 # It is a draft.
 "README.md" = ["broken-path", "oxfmt"]
+# There are none yet.
+'tests/*' = ["broken-path"]
+Makefile = ["broken-path"]
 ```
 
 `run.sh`:
@@ -37,6 +40,22 @@ unused-suppression: `broken-path` finds nothing here
   |
 help: Remove it.
 
+unused-suppression: `broken-path` finds nothing here
+ --> repolint.toml:7:1
+  |
+7 | 'tests/*' = ["broken-path"]
+  | ^^^^^^^^^
+  |
+help: Remove it.
+
+unused-suppression: `broken-path` finds nothing here
+ --> repolint.toml:8:1
+  |
+8 | Makefile = ["broken-path"]
+  | ^^^^^^^^
+  |
+help: Remove it.
+
 unused-suppression: `unbraced-variable` finds nothing here
  --> run.sh:2:3
   |
@@ -53,7 +72,7 @@ unused-suppression: There is no rule `no-such-rule`
   |
 help: Remove it.
 
-Found 3 errors.
+Found 5 errors.
 [1]
 ```
 

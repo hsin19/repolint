@@ -9,43 +9,47 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from repolint.diagnostic import Diagnostic
+from repolint.parse import mapping, sequence
 from repolint.repository import Repository
 from repolint.rule import rule
 from repolint.rules.commands import command_file
 
 HERE = Path(__file__).parent.parent
 COPIED, REQUIRED = HERE / "copied", HERE / "required"
+ORIGINALS = {path.relative_to(COPIED).as_posix(): path for path in COPIED.rglob("*") if path.is_file()}
 # A string, or a comment outside of one.
 JSON_COMMENT = re.compile(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', re.DOTALL)
 
 
 def tools(repo: Repository, pyproject: str) -> dict[str, Any]:
     try:
-        settings: dict[str, Any] = tomllib.loads(repo.text(pyproject)).get("tool", {})
+        return mapping(tomllib.loads(repo.text(pyproject)).get("tool"))
     except tomllib.TOMLDecodeError:
         return {}
-    return settings
 
 
 def tsconfig(text: str) -> dict[str, Any]:
     without_comments = JSON_COMMENT.sub(lambda match: match[1] or "", text)
     try:
-        config: dict[str, Any] = json.loads(re.sub(r",(\s*[}\]])", r"\1", without_comments))
+        return mapping(json.loads(re.sub(r",(\s*[}\]])", r"\1", without_comments)))
     except json.JSONDecodeError:
         return {}
-    return config
 
 
 def compiler_options(repo: Repository, file: PurePosixPath) -> dict[str, Any]:
     """What a tsconfig sets itself and through the files it extends, but not what a package brings."""
     config = tsconfig(repo.text(str(file)))
-    extended = config.get("extends", [])
+    extended = config.get("extends")
     options: dict[str, Any] = {}
-    for name in [extended] if isinstance(extended, str) else extended:
+    for name in map(str, extended if isinstance(extended, list) else [extended]):
         if name.startswith("."):
             options |= compiler_options(repo, file.parent / (name if name.endswith(".json") else f"{name}.json"))
-    options |= config.get("compilerOptions", {})
-    return options
+    return options | mapping(config.get("compilerOptions"))
+
+
+def original(file: str) -> Path | None:
+    """What repolint brings for this file: for one place in the repository, or for that name anywhere."""
+    return ORIGINALS.get(file) or ORIGINALS.get(Path(file).name)
 
 
 def differences(required: dict[str, Any], actual: dict[str, Any], path: str = "") -> Iterator[str]:
@@ -53,9 +57,9 @@ def differences(required: dict[str, Any], actual: dict[str, Any], path: str = ""
     for key, value in required.items():
         name = f"{path}.{key}".lstrip(".")
         if isinstance(value, dict):
-            yield from differences(value, actual.get(key, {}), name)
+            yield from differences(value, mapping(actual.get(key)), name)
         elif isinstance(value, list):
-            if missing := [each for each in value if each not in actual.get(key, [])]:
+            if missing := [each for each in value if each not in sequence(actual.get(key))]:
                 yield f"`{name}` lacks {', '.join(missing)}"
         elif actual.get(key) != value:
             yield f"`{name}` has to be {json.dumps(value)}"
@@ -73,8 +77,7 @@ def drifted_file(repo: Repository) -> Iterator[Diagnostic]:
     follows other rules than the rest.
     """
     for file in repo.files:
-        original = COPIED / Path(file).name
-        if original.is_file() and repo.text(file) != original.read_text():
+        if (brought := original(file)) and repo.text(file) != brought.read_text(encoding="utf-8"):
             yield Diagnostic(
                 "Not the copy that repolint brings",
                 file,
@@ -86,8 +89,11 @@ def drifted_file(repo: Repository) -> Iterator[Diagnostic]:
 
 @drifted_file.fixed_by
 def copy_files(repo: Repository, found: list[Diagnostic]) -> None:
-    for each in found:
-        shutil.copyfile(COPIED / Path(each.file).name, each.file)
+    for file in (each.file for each in found):
+        if brought := original(file):
+            shutil.copyfile(brought, file)
+            if brought.read_text(encoding="utf-8").startswith("#!"):
+                Path(file).chmod(0o755)
 
 
 @rule

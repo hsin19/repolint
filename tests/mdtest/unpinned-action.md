@@ -72,6 +72,35 @@ Found 2 errors.
 [1]
 ```
 
+## Other ways to write it
+
+A script that prints a workflow has no actions.
+
+`.github/workflows/check.yml`:
+
+```yaml
+jobs:
+  build:
+    steps:
+      - uses: './.github/actions/build'
+      -   uses:   "someone/tool@v2"
+      - { uses: someone/tool@v2, with: { a: b } }
+      - uses: 'someone/tool@3d3c42e5aac5ba805825da76410c181273ba90b1' # v7.0.1
+      - run: |
+          cat <<EOF
+          - uses: someone/tool@v2
+          EOF
+```
+
+```console
+$ repolint check --select unpinned-action --output-format concise
+.github/workflows/check.yml:5:19: unpinned-action: [*] `someone/tool@v2` is not pinned to a commit
+.github/workflows/check.yml:6:17: unpinned-action: [*] `someone/tool@v2` is not pinned to a commit
+Found 2 errors.
+[*] 2 fixable with `--fix`.
+[1]
+```
+
 ## An action that calls another one
 
 `action.yml`:
@@ -140,15 +169,22 @@ jobs:
         with:
           a: b
       - uses: someone/tool@v4
+      - uses: "someone/tool@v3"
+      - { uses: someone/tool@v2, with: { a: b } }
+      - uses: someone/tool@ce17adb3c60f6720f6e72e218d4b0bd45e3d7ba6
+      - uses: someone/nothing@v1
 ```
 
 ```console
 $ git init --quiet ../github/someone/tool
 $ for version in v2.9.0 v2.10.0 v3.0.0; do git -C ../github/someone/tool commit --quiet --allow-empty -m $version; git -C ../github/someone/tool tag -a $version -m $version; done
+$ git -C ../github/someone/tool tag nightly
 $ git config url.file://$(realpath ../github)/.insteadOf https://github.com/
 $ repolint check --select unpinned-action --fix --output-format concise
 .github/workflows/check.yml:8:15: unpinned-action: `someone/tool@v4` is not pinned to a commit
-Found 3 errors (2 fixed, 1 remaining).
+.github/workflows/check.yml:10:17: unpinned-action: `someone/tool@v2` is not pinned to a commit
+.github/workflows/check.yml:12:15: unpinned-action: `someone/nothing@v1` is not pinned to a commit
+Found 7 errors (4 fixed, 3 remaining).
 [1]
 $ cat .github/workflows/check.yml
 jobs:
@@ -159,6 +195,10 @@ jobs:
         with:
           a: b
       - uses: someone/tool@v4
+      - uses: someone/tool@9161f0f0ed69167f883e4c7b7b9c1a862f8ea388 # v3.0.0
+      - { uses: someone/tool@v2, with: { a: b } }
+      - uses: someone/tool@ce17adb3c60f6720f6e72e218d4b0bd45e3d7ba6 # v2.10.0
+      - uses: someone/nothing@v1
 $ git -C ../github/someone/tool rev-parse v2.10.0^{commit} v2.9.0^{commit}
 ce17adb3c60f6720f6e72e218d4b0bd45e3d7ba6
 4ab58e87f5b5b7f01f4d2cb064563e3a9ccd017e

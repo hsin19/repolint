@@ -6,13 +6,14 @@ Only for a repository that runs its checks with `repolint run`. Others do as the
 import re
 import shlex
 from collections.abc import Iterator
+from itertools import takewhile
 from typing import Any
 
 from repolint.diagnostic import Diagnostic
-from repolint.parse import Text
+from repolint.parse import Text, mapping, sequence, text_of
 from repolint.repository import Repository
 from repolint.rule import rule
-from repolint.rules.workflows import mapping, on_pull_request, sequence, steps
+from repolint.rules.workflows import on_pull_request, steps
 
 COMMANDS = {
     "check:slim": "It is for after every change: all of `check` but the end-to-end tests.",
@@ -42,13 +43,23 @@ def commands(repo: Repository, file: str) -> dict[Any, list[str]]:
 
     said = mapping(repo.yaml(file))
     if file == "package.json":
-        return {name: [script] for name, script in mapping(said.get("scripts")).items()}
+        return {name: [text_of(script)] for name, script in mapping(said.get("scripts")).items()}
     found = {}
     for name, task in mapping(said.get("tasks")).items():
         body = mapping(task) or {"cmds": task}
         found[name] = [f"task {each}" for each in sequence(body.get("deps"))]
         found[name] += lines(body.get("cmds", body.get("cmd", [])))
     return found
+
+
+def words(line: str) -> list[str]:
+    """The words of the first command in a line of shell."""
+    lexer = shlex.shlex(line, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        return list(takewhile(lambda word: not re.fullmatch(r"[&|;<>()]+", word), lexer))
+    except ValueError:  # A quote without its other half.
+        return []
 
 
 class Checks:
@@ -79,18 +90,18 @@ class Checks:
                     self.extra.setdefault(name, (file, number, lines[number - 1].index(command) + 1))
 
     def listed(self, text: str) -> set[str]:
-        words = shlex.split(re.split(r"&&|\|\||;", text)[0])
-        if words[:1] == ["--warn-after"]:
-            words = words[2:]
-        self.runner = words[0] if words else ""
-        return {word.split()[0] for word in words[1:] if word != "then"}
+        said = words(text)
+        if said[:1] == ["--warn-after"]:
+            said = said[2:]
+        self.runner = said[0] if said else ""
+        return {check.split(" ")[0] for check in said[1:] if check != "then"}
 
     def look(self, step: dict[Any, Any]) -> Iterator[str]:
         """Notes what a step of CI runs, and gives back what `check` does not have."""
-        if re.search(r"(^|/)repolint@", step.get("uses", "")):
+        if re.search(r"(^|/)repolint@", text_of(step.get("uses"))):
             self.ran |= {name for name, lines in self.commands.items() if "repolint check" in " ".join(lines)}
         runner = re.escape(self.runner)
-        for name in re.findall(rf"^\s*{runner} ([\w:.-]+)", step.get("run", ""), re.MULTILINE):
+        for name in re.findall(rf"^\s*{runner} ([\w:.-]+)", text_of(step.get("run")), re.MULTILINE):
             # `test:ci` counts as `test` while that is what it calls, with more flags.
             called = re.fullmatch(rf"{runner} (\S+)[^&|;]*", " && ".join(self.commands.get(name, [])))
             check = called[1] if called and name not in self.local else name

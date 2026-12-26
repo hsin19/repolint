@@ -33,7 +33,7 @@ def settings_without_reason(repo: Repository) -> Iterator[Diagnostic]:
     """The exceptions in repolint.toml: each setting needs a comment above it or in it."""
     lines = repo.text(FILE).split("\n")
     for number, line in enumerate(lines):
-        if not re.match(r"\s*(?:ignore|\"[^\"]+\"|'[^']+')\s*=", line):
+        if not re.match(r"""\s*(?!select\b)(?:[\w-]+|"[^"]+"|'[^']+')\s*=""", line):
             continue
         end = next((n for n in range(number, len(lines)) if "]" in lines[n]), number)
         above = lines[number - 1] if number else ""

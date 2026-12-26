@@ -42,9 +42,9 @@ uvx --from git+https://github.com/hsin19/repolint@<commit> repolint check
 uvx --from git+https://github.com/hsin19/repolint@<commit> repolint check --fix  # repair, then report the rest
 ```
 
-It finds the files through git, so there is nothing to list. To always run the version that CI runs, put
-[`src/repolint/copied/repolint`](src/repolint/copied/repolint) at `.github/repolint` and call that. It reads the commit
-from the workflow, where Dependabot updates it.
+It finds the files through git, so there is nothing to list. To always run the version that CI runs, copy
+[the script for it](src/repolint/copied/.github/repolint) to `.github/repolint` and call that. It reads the commit from the
+workflow, where Dependabot updates it.
 
 ## Rules
 

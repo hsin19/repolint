@@ -9,7 +9,7 @@ from typing import Any
 
 from repolint.diagnostic import Diagnostic
 from repolint.parse import place
-from repolint.repository import Repository, run
+from repolint.repository import Repository, Stop, run
 from repolint.rule import rule
 
 SHELLCHECK = ("shellcheck", "--format=json1", "--external-sources", "--source-path=SCRIPTDIR")
@@ -79,9 +79,12 @@ def shfmt(repo: Repository) -> Iterator[Diagnostic]:
     if not (files := scripts(repo)):
         return
     done = run(*SHFMT, "--list", *files)
+    broken = re.findall(r"^(.+?):(\d+):(\d+): (.+)$", done.stderr, re.MULTILINE)
+    if done.returncode and not done.stdout and not broken:
+        raise Stop(f"shfmt failed: {done.stderr.strip()}")
     for file in done.stdout.splitlines():
         yield Diagnostic("Not formatted", file, fixable=True)
-    for file, line, column, message in re.findall(r"^(.+?):(\d+):(\d+): (.+)$", done.stderr, re.MULTILINE):
+    for file, line, column, message in broken:
         yield Diagnostic(message, file, int(line), int(column))
 
 

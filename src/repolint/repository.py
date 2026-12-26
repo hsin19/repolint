@@ -25,7 +25,8 @@ def run(*command: str, expect: Iterable[int] = (0, 1)) -> subprocess.CompletedPr
     """Runs a program, and stops when it fails otherwise than by finding something."""
     # The tools this package brings are next to its Python. First in PATH, because actionlint looks shellcheck up there.
     path = os.pathsep.join([str(Path(sys.executable).parent), os.environ.get("PATH", "")])
-    env = {**os.environ, "PATH": path}
+    # Without the last one, git asks for a password when a repository is not there.
+    env = {**os.environ, "PATH": path, "GIT_TERMINAL_PROMPT": "0"}
     try:
         done = subprocess.run(command, capture_output=True, text=True, errors="replace", check=False, env=env)
     except FileNotFoundError:

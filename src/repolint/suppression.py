@@ -9,7 +9,7 @@ from glob import escape
 from typing import Any
 
 from repolint.diagnostic import Diagnostic
-from repolint.parse import place, prose
+from repolint.parse import mapping, place, prose
 from repolint.repository import Repository, Stop
 from repolint.rule import RULES
 
@@ -52,7 +52,7 @@ def known(names: Any, where: str) -> set[str]:
     if not isinstance(names, list):
         raise Stop(f"{where} has to be a list of rules")
     for name in names:
-        if name not in RULES:
+        if str(name) not in RULES:
             raise Stop(f"{where}: there is no rule `{name}`; `repolint rule` lists them all")
     return set(names)
 
@@ -71,10 +71,14 @@ def read_settings(repo: Repository, select: list[str], ignore: list[str]) -> Set
     )
     chosen = (known(select, "--select") or chosen) - known(ignore, "--ignore")
     suppressions = []
-    for pattern, names in said.get("per-file-ignores", {}).items():
-        line, column = place(text, max(0, text.find(f'"{pattern}"')))
+    ignores = said.get("per-file-ignores", {})
+    if ignores != mapping(ignores):
+        raise Stop(f"{FILE}: per-file-ignores has to be a table, with a list of rules for each pattern")
+    for pattern, names in ignores.items():
         rules = sorted(known(names, f"{FILE}: `{pattern}`"))
-        suppressions.append(Suppression(FILE, line, column, len(pattern) + 2, rules, pattern))
+        found = re.search(rf"""^\s*(["']?{re.escape(pattern)}["']?)\s*=""", text, re.MULTILINE)
+        line, column = place(text, found.start(1)) if found else (0, 1)
+        suppressions.append(Suppression(FILE, line, column, len(found[1]) if found else 1, rules, pattern))
     return Settings([name for name in RULES if name in chosen], suppressions)
 
 

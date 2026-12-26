@@ -134,6 +134,18 @@ $ echo 'ignore = "oxfmt"' > repolint.toml
 $ repolint check
 repolint: repolint.toml: ignore has to be a list of rules
 [2]
+$ echo 'per-file-ignores = ["docs/*"]' > repolint.toml
+$ repolint check
+repolint: repolint.toml: per-file-ignores has to be a table, with a list of rules for each pattern
+[2]
+$ echo 'per-file-ignores = { "docs/*" = "oxfmt" }' > repolint.toml
+$ repolint check
+repolint: repolint.toml: `docs/*` has to be a list of rules
+[2]
+$ echo 'ignore = [["oxfmt"]]' > repolint.toml
+$ repolint check
+repolint: repolint.toml: ignore: there is no rule `['oxfmt']`; `repolint rule` lists them all
+[2]
 $ echo 'ignore = [' > repolint.toml
 $ repolint check 2>&1 | cut -d: -f1-2
 repolint: repolint.toml is not valid

@@ -32,6 +32,19 @@ jobs:
       - uses: someone/tools@v1
       - uses: someone/deploy@v1
       - uses: someone/upload/part@v1
+      - uses: ./.github/actions/release
+  again:
+    uses: ./.github/workflows/again.yml
+```
+
+`.github/workflows/again.yml`:
+
+```yaml
+on: { workflow_call: null }
+jobs:
+  deploy:
+    steps:
+      - uses: someone/deploy@v1
 ```
 
 ## Actions that only the deployment runs
@@ -51,9 +64,9 @@ updates:
 ```console
 $ repolint check --select untested-automerge
 untested-automerge: No pull request runs `someone/deploy`, but its version updates and security updates are merged unseen
- --> .github/workflows/deploy.yml:7:15
+ --> .github/workflows/again.yml:5:15
   |
-7 |       - uses: someone/deploy@v1
+5 |       - uses: someone/deploy@v1
   |               ^^^^^^^^^^^^^^
   |
 help: A green pull request says nothing about it. Put it in a group of .github/dependabot.yml whose name ends in `-manual`, one for each kind (`applies-to: security-updates`).
@@ -104,6 +117,45 @@ updates:
 
 ```console
 $ sed -i.bak '/auto-merge/,$d' .github/workflows/pr.yml
+$ repolint check --select untested-automerge
+All checks passed!
+```
+
+## A repository whose Dependabot leaves the actions alone
+
+`.github/dependabot.yml`:
+
+```yaml
+updates:
+  - package-ecosystem: npm
+```
+
+```console
+$ repolint check --select untested-automerge
+All checks passed!
+```
+
+## Actions that are tested by way of a workflow that two others call
+
+`.github/workflows/nightly.yml`:
+
+```yaml
+on: [pull_request_target]
+jobs:
+  deploy:
+    uses: ./.github/workflows/deploy.yml
+  again:
+    uses: ./.github/workflows/again.yml
+```
+
+`.github/dependabot.yml`:
+
+```yaml
+updates:
+  - package-ecosystem: github-actions
+```
+
+```console
 $ repolint check --select untested-automerge
 All checks passed!
 ```

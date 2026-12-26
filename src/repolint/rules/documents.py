@@ -54,11 +54,13 @@ def oxfmt(repo: Repository) -> Iterator[Diagnostic]:
         raise Stop("oxfmt needs npx: install Node.js")
     done = run(*OXFMT, "--list-different", *files, expect=(0, 1, 2))
     # With nothing to do it prints how long that took instead of files.
-    for file in set(done.stdout.splitlines()).intersection(files):
-        yield Diagnostic("Not formatted", file, fixable=True)
+    different = set(done.stdout.splitlines()).intersection(files)
     broken = OXFMT_ERROR.findall(done.stderr)
-    if done.returncode == 2 and not broken:
+    # npx fails like oxfmt does when it finds something.
+    if done.returncode and not different and not broken:
         raise Stop(f"oxfmt failed: {done.stderr.strip()}")
+    for file in different:
+        yield Diagnostic("Not formatted", file, fixable=True)
     for message, file, line, column in broken:
         yield Diagnostic(message, file, int(line), int(column))
 

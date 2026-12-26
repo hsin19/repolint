@@ -113,6 +113,28 @@ $ repolint check --select unexplained-suppression
 All checks passed!
 ```
 
+## An exception in the first line, and one without quotes
+
+`repolint.toml`:
+
+```toml
+ignore = [
+  "oxfmt"
+]
+[per-file-ignores]
+Makefile = ["broken-path"]
+'docs/*' = ["broken-path"]
+```
+
+```console
+$ repolint check --select unexplained-suppression --output-format concise
+repolint.toml:1:1: unexplained-suppression: An exception without a reason
+repolint.toml:5:1: unexplained-suppression: An exception without a reason
+repolint.toml:6:1: unexplained-suppression: An exception without a reason
+Found 3 errors.
+[1]
+```
+
 ## Exceptions in `repolint.toml`
 
 `repolint.toml`:

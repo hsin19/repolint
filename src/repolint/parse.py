@@ -15,12 +15,26 @@ class Text(str):
     column = 0
 
 
+# A file can say anything where a rule expects a mapping, a list or a text. That is for the tool that owns the file to
+# report; here it counts as not said.
+def mapping(value: Any) -> dict[Any, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def sequence(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def text_of(value: Any) -> Text:
+    return value if isinstance(value, Text) else Text()
+
+
 def parse_yaml(text: str) -> Any:
     """What a YAML or JSON file says. Every key and value in it is a Text, also a number."""
 
     def convert(node: yaml.Node | None) -> Any:
         if isinstance(node, yaml.MappingNode):
-            return {convert(key): convert(value) for key, value in node.value}
+            return {text_of(convert(key)): convert(value) for key, value in node.value}
         if isinstance(node, yaml.SequenceNode):
             return [convert(each) for each in node.value]
         found = Text(node.value if node else "")

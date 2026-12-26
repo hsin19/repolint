@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from repolint.diagnostic import Diagnostic
-from repolint.repository import Repository, run
+from repolint.repository import Repository, Stop, run
 from repolint.rule import rule
 from repolint.rules.shared import REQUIRED, tools
 
@@ -24,7 +24,11 @@ def scripts(repo: Repository) -> list[str]:
 
 
 def ask(*command: str) -> Iterator[Diagnostic]:
-    for each in json.loads(run(*command, expect=(0, 1, 2)).stdout or "[]"):
+    # 2 is for a script that is no Python, and for when ruff itself fails.
+    done = run(*command, expect=(0, 1, 2))
+    if not done.stdout:
+        raise Stop(f"ruff failed: {done.stderr.strip()}")
+    for each in json.loads(done.stdout):
         start, end = each["location"], each["end_location"]
         yield Diagnostic(
             f"{each['code']} {each['message']}",
@@ -46,6 +50,8 @@ def ruff(repo: Repository) -> Iterator[Diagnostic]:
 
     ## Why is this bad?
     A single script next to the code of another language is easily one that no linter looks at.
+
+    What ruff gets wrong is left out where it looks for that, with a `# noqa` comment.
     """
     if files := scripts(repo):
         yield from ask("ruff", "check", *SETTINGS, *files)

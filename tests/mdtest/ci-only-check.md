@@ -110,3 +110,97 @@ $ repolint check --select ci-only-check --output-format concise
 Found 1 error.
 [1]
 ```
+
+## Other ways to write a Taskfile
+
+`Taskfile.yml`:
+
+```yaml
+tasks:
+  check:
+    deps: [check:slim, spelling]
+    cmd: task e2e
+  check:slim:
+    cmds:
+      - cmd: repolint run "task" "lint a && b" test && echo done
+      - vars: { A: b }
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: { pull_request: { branches: [main] } }
+jobs:
+  check:
+    steps:
+      - run: task spelling
+      - run: task e2e
+      - run: task lint
+      - run: task test
+      - run: task types
+```
+
+```console
+$ repolint check --select ci-only-check --output-format concise
+.github/workflows/check.yml:9:14: ci-only-check: `check` does not run `types`, and CI does
+Found 1 error.
+[1]
+```
+
+## A check that is only another name
+
+`lint` is what `check` runs, also when it calls something else. `quick` is not.
+
+`package.json`:
+
+```json
+{
+  "scripts": {
+    "check:slim": "repolint run \"pnpm run\" lint",
+    "check": "pnpm run check:slim",
+    "lint": "pnpm run lint:all --quiet",
+    "quick": "pnpm run lint:all && pnpm run lint"
+  }
+}
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - run: pnpm run lint
+      - run: pnpm run quick
+```
+
+```console
+$ repolint check --select ci-only-check,local-only-check --output-format concise
+.github/workflows/check.yml:6:14: ci-only-check: `check` does not run `quick`, and CI does
+Found 1 error.
+[1]
+```
+
+## A repository with habits of its own
+
+`package.json`:
+
+```json
+{ "scripts": { "check": "pnpm run lint" } }
+```
+
+`.github/workflows/check.yml`:
+
+```yaml
+on: pull_request
+jobs:
+  check:
+    steps:
+      - run: pnpm run test
+```
+
+```console
+$ repolint check --select ci-only-check,local-only-check
+All checks passed!
+```
