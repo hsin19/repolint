@@ -30,7 +30,7 @@ jobs:
       - name: task check
         run: task check
 
-  # As other repositories use it: only to set it up for a later step, and to check.
+  # As other repositories use it: only to install it, for a later step to run, and to check.
   action:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -38,13 +38,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup repolint
+      - name: Install repolint
         uses: ./
         with:
-          args: ''
+          install-only: true
 
       - name: What a later step has
-        run: command -v uvx && test "$REPOLINT_OUTPUT_FORMAT" = github
+        run: src/repolint/standards/hsin19/copied/.github/repolint rule && test "$REPOLINT_OUTPUT_FORMAT" = github
 
       - name: repolint
         uses: ./

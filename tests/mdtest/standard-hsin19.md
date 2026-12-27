@@ -167,7 +167,7 @@ Found 5 errors.
 [1]
 ```
 
-## The script that runs repolint outside of CI
+## The script that runs repolint
 
 It has one place. A script of the same name somewhere else is not a copy of it.
 
@@ -221,4 +221,20 @@ uvx --quiet --from git+https://github.com/hsin19/repolint@ce17adb3c60f6720f6e72e
 $ rm .github/workflows/check.yml
 $ export PATH=$PWD/few:$PATH; .github/repolint check 2>&1 | sed 's/.*: //' || true
 no workflow uses hsin19/repolint at a commit
+```
+
+### In CI it runs the one that the action installed
+
+`installed/repolint`:
+
+```bash
+#!/bin/bash
+echo "installed: repolint $*"
+```
+
+```console
+$ repolint check --select drifted-file --fix
+Found 1 error (1 fixed, 0 remaining).
+$ export GITHUB_ACTIONS=true PATH=$PWD/installed:$PATH; .github/repolint check --select "broken-path"
+installed: repolint check --select broken-path
 ```

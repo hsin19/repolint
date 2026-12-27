@@ -36,8 +36,8 @@ In a workflow, where each finding shows next to its line in the pull request:
 - uses: hsin19/repolint@<commit> # v<version>
 ```
 
-`args` is what it runs, `check` unless you say otherwise. With `args: ''` it only sets repolint up, for a later step that
-runs it among other checks.
+`args` is what it runs, `check` unless you say otherwise. With `install-only: true` it only installs repolint, for a later
+step to run among other checks.
 
 On a computer it needs [uv](https://docs.astral.sh/uv/) and Node.js, and brings the rest:
 
@@ -48,7 +48,7 @@ uvx --from git+https://github.com/hsin19/repolint@<commit> repolint check --fix 
 
 It finds the files through git, so there is nothing to list. To always run the version that CI runs, copy
 [the script for it](src/repolint/standards/hsin19/copied/.github/repolint) to `.github/repolint` and call that. It reads
-the commit from the workflow, where Dependabot updates it.
+the commit from the workflow, where Dependabot updates it, and in CI runs what the action installed.
 
 ## Rules
 
