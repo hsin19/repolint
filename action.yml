@@ -8,8 +8,8 @@ inputs:
   args:
     description: What to run, such as `check --ignore oxfmt`
     default: check
-  setup-only:
-    description: Whether to only set repolint up, for a later step that runs it
+  install-only:
+    description: Whether to only install repolint, for a later step to run
     default: 'false'
 
 runs:
@@ -21,17 +21,21 @@ runs:
         # What repolint needs is a few seconds to download, and as long to restore.
         enable-cache: false
 
-    # For later steps too, so that what repolint finds there shows in the pull request as well.
-    - name: Set the output format
+    - name: Install repolint
       shell: bash
-      run: echo REPOLINT_OUTPUT_FORMAT=github >>"$GITHUB_ENV"
+      # The code next to this file, so that the commit an action is pinned to is the version that runs.
+      run: |
+        export UV_TOOL_DIR=$RUNNER_TEMP/repolint/tools UV_TOOL_BIN_DIR=$RUNNER_TEMP/repolint/bin
+        uv tool install --quiet "$GITHUB_ACTION_PATH"
+        echo "$UV_TOOL_BIN_DIR" >>"$GITHUB_PATH"
+        # For later steps too, so that what repolint finds there shows in the pull request as well.
+        echo REPOLINT_OUTPUT_FORMAT=github >>"$GITHUB_ENV"
 
     - name: repolint
-      if: ${{ inputs.setup-only != 'true' }}
+      if: ${{ inputs.install-only != 'true' }}
       shell: bash
       env:
         ARGS: ${{ inputs.args }}
-      # The code next to this file, so that the commit an action is pinned to is the version that runs.
       run: |
         read -ra args <<<"$ARGS"
-        uvx --quiet --from "$GITHUB_ACTION_PATH" repolint "${args[@]}"
+        repolint "${args[@]}"
