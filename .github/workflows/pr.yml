@@ -1,0 +1,23 @@
+name: Pull Request
+
+# What only a pull request needs is here, since check.yml runs on main too.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    uses: ./.github/workflows/check.yml
+
+  # Merges an update of Dependabot that passed. AUTOMERGE_TOKEN is among the Dependabot secrets.
+  auto-merge:
+    needs: check
+    uses: hsin19/actions/.github/workflows/dependabot-automerge.yml@v1
+    secrets:
+      token: ${{ secrets.AUTOMERGE_TOKEN }}
