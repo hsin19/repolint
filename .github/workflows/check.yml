@@ -1,9 +1,9 @@
 name: Check
 
 on:
-  pull_request:
   push:
     branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
@@ -48,10 +48,3 @@ jobs:
 
       - name: repolint
         uses: ./
-
-  # Merges an update of Dependabot that passed. Anything else skips it.
-  auto-merge:
-    needs: [check, action]
-    uses: hsin19/actions/.github/workflows/dependabot-automerge.yml@v1
-    secrets:
-      token: ${{ secrets.AUTOMERGE_TOKEN }}
