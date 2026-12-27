@@ -6,8 +6,11 @@ branding:
 
 inputs:
   args:
-    description: What to run, such as `check --ignore oxfmt`. Empty only sets repolint up, for a later step that runs it
+    description: What to run, such as `check --ignore oxfmt`
     default: check
+  setup-only:
+    description: Whether to only set repolint up, for a later step that runs it
+    default: 'false'
 
 runs:
   using: composite
@@ -24,7 +27,7 @@ runs:
       run: echo REPOLINT_OUTPUT_FORMAT=github >>"$GITHUB_ENV"
 
     - name: repolint
-      if: ${{ inputs.args != '' }}
+      if: ${{ inputs.setup-only != 'true' }}
       shell: bash
       env:
         ARGS: ${{ inputs.args }}

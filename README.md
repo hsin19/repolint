@@ -36,8 +36,8 @@ In a workflow, where each finding shows next to its line in the pull request:
 - uses: hsin19/repolint@<commit> # v<version>
 ```
 
-`args` is what it runs, `check` unless you say otherwise. With `args: ''` it only sets repolint up, for a later step that
-runs it among other checks.
+`args` is what it runs, `check` unless you say otherwise. With `setup-only: true` it runs nothing, and only sets repolint
+up for a later step that runs it among other checks.
 
 On a computer it needs [uv](https://docs.astral.sh/uv/) and Node.js, and brings the rest:
 

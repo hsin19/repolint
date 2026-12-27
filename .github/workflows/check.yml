@@ -41,7 +41,8 @@ jobs:
       - name: Setup repolint
         uses: ./
         with:
-          args: ''
+          setup-only: true
+          args: no-such-command # fails if it runs after all
 
       - name: What a later step has
         run: command -v uvx && test "$REPOLINT_OUTPUT_FORMAT" = github
