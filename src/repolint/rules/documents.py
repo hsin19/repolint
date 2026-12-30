@@ -16,7 +16,7 @@ from repolint.rule import optional_rule, rule
 from repolint.rules.workflows import WORKFLOW
 
 # The version Vite+ has, so that both agree in a repository with projects that use it.
-OXFMT = ("npx", "--yes", "oxfmt@0.83.0", "--no-error-on-unmatched-pattern")
+OXFMT = ("npx", "--yes", "oxfmt@0.84.0", "--no-error-on-unmatched-pattern")
 # What says that a folder is formatted by something else.
 FORMATTER = re.compile(r"(?:^|/)(?:\.prettierrc(?:\.\w+)?|prettier\.config\.\w+|\.?biome\.jsonc?|\.?dprint\.jsonc?)$")
 OXFMT_ERROR = re.compile(r"^ +x (.+)\n +,-\[(.+?):(\d+):(\d+)\]$", re.MULTILINE)
