@@ -49,6 +49,7 @@ drifted-file                Checks that a file which several repositories share 
 drifted-setting             Checks that ruff, mypy and the TypeScript compiler have the settings that several repositories agreed on (off by default)
 local-only-check            Checks that a pull request runs every command that `check` does (off by default)
 mismatched-version          Checks that a version is the same everywhere it stands
+mismatched-vite-plus        Checks that the catalog in `pnpm-workspace.yaml` has the `vite` and `vitest` that its version of Vite+ comes with
 misnamed-adr                Checks the names of the decision records in `docs/adr/`
 misplaced-test              Checks that every test is where something runs it (off by default)
 missing-command             Checks that the repository has certain commands, in `Taskfile.yml` or `package.json` (off by default)

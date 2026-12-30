@@ -72,13 +72,14 @@ These are on by default:
 | `missing-timeout`        | Checks that every job of a workflow says how long it may take                                                        |     |
 | `outdated-workflow-list` | Checks that the README of `.github/workflows`, where there is one, names every workflow, and lists none that is gone |     |
 
-| Documents and config files |                                                                                                                  |     |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------- | --- |
-| `oxfmt`                    | Checks the layout of Markdown, JSON, YAML and TOML files with [oxfmt](https://oxc.rs/docs/guide/usage/formatter) | 🔧  |
-| `broken-path`              | Checks that the files and folders a Markdown document names are there                                            |     |
-| `misnamed-adr`             | Checks the names of the decision records in `docs/adr/`                                                          |     |
-| `outdated-adr-list`        | Checks that a list of the decision records has all of them, and none that is gone                                |     |
-| `mismatched-version`       | Checks that a version is the same everywhere it stands                                                           |     |
+| Documents and config files |                                                                                                                   |     |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------- | --- |
+| `oxfmt`                    | Checks the layout of Markdown, JSON, YAML and TOML files with [oxfmt](https://oxc.rs/docs/guide/usage/formatter)  | 🔧  |
+| `broken-path`              | Checks that the files and folders a Markdown document names are there                                             |     |
+| `misnamed-adr`             | Checks the names of the decision records in `docs/adr/`                                                           |     |
+| `outdated-adr-list`        | Checks that a list of the decision records has all of them, and none that is gone                                 |     |
+| `mismatched-version`       | Checks that a version is the same everywhere it stands                                                            |     |
+| `mismatched-vite-plus`     | Checks that the catalog in `pnpm-workspace.yaml` has the `vite` and `vitest` that its version of Vite+ comes with | 🔧  |
 
 | Exceptions                |                                                                                                |     |
 | ------------------------- | ---------------------------------------------------------------------------------------------- | --- |
