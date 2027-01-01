@@ -12,6 +12,8 @@ What my repositories have in common. Each of them says `extend = "hsin19"` in it
 Where the updates of Dependabot merge themselves, that is the workflow of
 [hsin19/actions](https://github.com/hsin19/actions). It leaves a group alone whose name ends in `-manual`.
 
+Documents and comments are in English. A repository that only I read says `ignore = ["non-english-text"]`, and why.
+
 They all have the same three commands:
 
 - **`check:slim`** runs after every change: all of `check` but the end-to-end tests.

@@ -7,6 +7,7 @@ extend-select = [
     "local-only-check",
     "misplaced-test",
     "missing-command",
+    "non-english-text",
     "orphan-readme",
     "untested-automerge",
 ]

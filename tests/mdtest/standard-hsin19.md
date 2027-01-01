@@ -26,7 +26,7 @@ extend = "hsin19"
 `web/src/cart.spec.ts`:
 
 ```ts
-
+// 購物車
 ```
 
 `web/vite.shared.ts`:
@@ -99,11 +99,33 @@ package.json: missing-command: There is no `fix`
 tools/pyproject.toml: drifted-setting: `mypy.strict` has to be true
 web/README.md: orphan-readme: No other document leads here
 web/src/cart.spec.ts: misplaced-test: A test for Vitest should be named `*.test.ts`
+web/src/cart.spec.ts:1:4: non-english-text: Not in English
 web/tsconfig.json: drifted-setting: `noUncheckedIndexedAccess` has to be true
 web/vite.shared.ts: drifted-file: [*] Not the same as the original
-Found 11 errors.
+Found 12 errors.
 [*] 1 fixable with `--fix`.
 [1]
+```
+
+## A repository that is only for me
+
+`repolint.toml`:
+
+```toml
+extend = "hsin19"
+# Nobody else reads it.
+ignore = ["non-english-text"]
+```
+
+`notes.md`:
+
+```markdown
+# 筆記
+```
+
+```console
+$ repolint check --ignore oxfmt
+All checks passed!
 ```
 
 ## Layout
