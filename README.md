@@ -95,6 +95,7 @@ These are off by default. They are about habits, and not every repository has th
 | `local-only-check`            | Checks that a pull request runs every command that `check` does                      |     |
 | `misplaced-test`              | Checks that every test is where something runs it                                    |     |
 | `orphan-readme`               | Checks that some other document leads to the `README.md` of every folder             |     |
+| `non-english-text`            | Checks that documents and comments are in English                                    |     |
 
 | Several repositories that go together |                                                                                                          |     |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------- | --- |

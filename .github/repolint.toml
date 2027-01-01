@@ -1,4 +1,5 @@
 extend = "hsin19"
+extend-select = ["non-english-text"]
 
 [per-file-ignores]
 # They are the repositories that the cases build, not this one.

@@ -54,6 +54,7 @@ misnamed-adr                Checks the names of the decision records in `docs/ad
 misplaced-test              Checks that every test is where something runs it (off by default)
 missing-command             Checks that the repository has certain commands, in `Taskfile.yml` or `package.json` (off by default)
 missing-timeout             Checks that every job of a workflow says how long it may take
+non-english-text            Checks that documents and comments are in English (off by default)
 orphan-readme               Checks that some other document leads to the `README.md` of every folder (off by default)
 outdated-adr-list           Checks that a list of the decision records has all of them, and none that is gone
 outdated-workflow-list      Checks that the README of `.github/workflows`, where there is one, names every workflow, and lists none that is gone
